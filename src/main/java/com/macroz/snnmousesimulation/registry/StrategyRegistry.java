@@ -3,8 +3,8 @@ package com.macroz.snnmousesimulation.registry;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
-import com.macroz.snnmousesimulation.utility.ConfigValue;
+import com.macroz.snnmousesimulation.config.ConfigParams;
+import com.macroz.snnmousesimulation.config.ConfigValue;
 
 import java.util.HashMap;
 import java.util.Map;

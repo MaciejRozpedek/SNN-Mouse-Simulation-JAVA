@@ -4,7 +4,7 @@ import com.macroz.snnmousesimulation.core.PlasticityParams;
 import com.macroz.snnmousesimulation.core.SnnNetworkData;
 import com.macroz.snnmousesimulation.exception.ConfigError;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
-import com.macroz.snnmousesimulation.utility.ConfigValue;
+import com.macroz.snnmousesimulation.config.ConfigValue;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -226,5 +226,10 @@ class NetworkTopologyLoaderParamsTest {
 
         var missing = assertThrows(SnnParseException.class, () -> load(NETWORK.replace("tau_ms: 50, ", "")));
         assertTrue(missing.getMessage().contains("'tau_ms'"), missing.getMessage());
+
+        var both = assertThrows(SnnParseException.class, () -> load(NETWORK.replace("tau_ms: 50, ", "").replace("a_plus: 0.1, ", "")));
+        assertEquals(2, both.getErrors().size(), both.getMessage());
+        assertTrue(both.getErrors().get(0).message().contains("'a_plus'"), both.getMessage());
+        assertTrue(both.getErrors().get(1).message().contains("'tau_ms'"), both.getMessage());
     }
 }

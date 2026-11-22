@@ -14,7 +14,7 @@ class StrategyRegistryTest {
     @Test
     void reportsUnknownTypeAndMissingParamAtTheEntryPosition() {
         StrategyRegistry<Double> registry = new StrategyRegistry<>(StrategyType.INPUT);
-        registry.register("NEEDS_VALUE", params -> params.getRequiredDouble("value"));
+        registry.register("NEEDS_VALUE", params -> params.getRequiredDouble("value").get());
 
         var unknown = assertThrows(SnnParseException.class, () -> registry.create("OTHER", Map.of(), 7, 3));
         assertTrue(unknown.getMessage().contains("OTHER"), unknown.getMessage());

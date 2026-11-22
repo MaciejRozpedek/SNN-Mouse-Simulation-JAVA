@@ -1,4 +1,4 @@
-package com.macroz.snnmousesimulation.utility;
+package com.macroz.snnmousesimulation.config;
 
 import org.springframework.lang.NonNull;
 

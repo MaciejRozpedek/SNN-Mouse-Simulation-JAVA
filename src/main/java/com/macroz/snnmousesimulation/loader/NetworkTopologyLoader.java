@@ -10,8 +10,8 @@ import com.macroz.snnmousesimulation.exception.ConfigErrorCollector;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.loader.structure.GroupInfo;
 import com.macroz.snnmousesimulation.loader.structure.NeuronInfo;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
-import com.macroz.snnmousesimulation.utility.ConfigValue;
+import com.macroz.snnmousesimulation.config.ConfigParams;
+import com.macroz.snnmousesimulation.config.ConfigValue;
 import com.macroz.snnmousesimulation.utility.WeightGenerator;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.Mark;
@@ -267,26 +267,33 @@ public class NetworkTopologyLoader {
             throw new SnnParseException("section 'plasticity' must be a map.", node.getStartMark());
         }
 
+        PlasticityParams.Stdp stdp = errors.collect(() -> loadStdp(node));
+        PlasticityParams.Dopamine dopamine = errors.collect(() -> loadDopamine(node));
+
+        return new PlasticityParams(stdp, dopamine);
+    }
+
+    private PlasticityParams.Stdp loadStdp(Node node) {
         Node stdpNode = getChildNodeRequired(node, "stdp");
         Mark stdpMark = stdpNode.getStartMark();
         ConfigParams stdpParams = new ConfigParams(loadValues(stdpNode, "stdp"), stdpMark.getLine() + 1, stdpMark.getColumn() + 1);
-        PlasticityParams.Stdp stdp = stdpParams.build(params -> new PlasticityParams.Stdp(
-                params.getRequiredDouble("tau_plus_ms"),
-                params.getRequiredDouble("tau_minus_ms"),
-                params.getRequiredDouble("a_plus"),
-                params.getRequiredDouble("a_minus"),
-                params.getRequiredDouble("tau_eligibility_ms"),
-                params.getRequiredDouble("max_weight")));
+        return stdpParams.build(params -> new PlasticityParams.Stdp(
+                params.getRequiredDouble("tau_plus_ms").positive().get(),
+                params.getRequiredDouble("tau_minus_ms").positive().get(),
+                params.getRequiredDouble("a_plus").nonNegative().get(),
+                params.getRequiredDouble("a_minus").nonNegative().get(),
+                params.getRequiredDouble("tau_eligibility_ms").positive().get(),
+                params.getRequiredDouble("max_weight").positive().get()));
+    }
 
+    private PlasticityParams.Dopamine loadDopamine(Node node) {
         Node dopamineNode = getChildNodeRequired(node, "dopamine");
         Mark dopamineMark = dopamineNode.getStartMark();
         ConfigParams dopamineParams = new ConfigParams(loadValues(dopamineNode, "dopamine"), dopamineMark.getLine() + 1, dopamineMark.getColumn() + 1);
-        PlasticityParams.Dopamine dopamine = dopamineParams.build(params -> new PlasticityParams.Dopamine(
-                params.getRequiredDouble("tau_ms"),
-                params.getRequiredDouble("tau_baseline_ms"),
-                params.getRequiredDouble("initial_baseline")));
-
-        return new PlasticityParams(stdp, dopamine);
+        return dopamineParams.build(params -> new PlasticityParams.Dopamine(
+                params.getRequiredDouble("tau_ms").positive().get(),
+                params.getRequiredDouble("tau_baseline_ms").positive().get(),
+                params.getRequiredDouble("initial_baseline").get()));
     }
 
     private void loadNeuronTypes(Node node) {

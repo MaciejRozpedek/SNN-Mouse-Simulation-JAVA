@@ -1,13 +1,11 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
+import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
-import com.macroz.snnmousesimulation.utility.ParamChecks;
 import com.macroz.snnmousesimulation.world.AgentView;
 import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
-
 
 public class GaussianVisionStrategy implements InputStrategy {
 
@@ -20,9 +18,6 @@ public class GaussianVisionStrategy implements InputStrategy {
     private final double halfFov;
 
     private GaussianVisionStrategy(double fovDegrees, double range, double overlap_factor, double maxCurrent) {
-        ParamChecks.positive("fov", fovDegrees);
-        ParamChecks.positive("range", range);
-        ParamChecks.positive("overlap_factor", overlap_factor);
         this.fovRadians = Math.toRadians(fovDegrees);
         this.halfFov = this.fovRadians / 2.0;
         this.maxRange = range;
@@ -33,10 +28,10 @@ public class GaussianVisionStrategy implements InputStrategy {
 
     public static GaussianVisionStrategy create(ConfigParams params) {
         return new GaussianVisionStrategy(
-                params.getDouble("fov", 120.0),
-                params.getDouble("range", 200.0),
-                params.getDouble("overlap_factor", 1.5),
-                params.getDouble("max_current", 10.0));
+                params.getDouble("fov", 120.0).positive().get(),
+                params.getDouble("range", 200.0).positive().get(),
+                params.getDouble("overlap_factor", 1.5).positive().get(),
+                params.getDouble("max_current", 10.0).get());
     }
 
     @Override

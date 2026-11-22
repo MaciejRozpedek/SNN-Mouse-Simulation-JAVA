@@ -3,16 +3,25 @@ package com.macroz.snnmousesimulation.exception;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class ConfigErrorCollector {
 
     private final List<ConfigError> errors = new ArrayList<>();
 
     public void collect(Runnable step) {
-        try {
+        collect(() -> {
             step.run();
+            return null;
+        });
+    }
+
+    public <T> T collect(Supplier<T> step) {
+        try {
+            return step.get();
         } catch (SnnParseException e) {
             errors.addAll(e.getErrors());
+            return null;
         }
     }
 

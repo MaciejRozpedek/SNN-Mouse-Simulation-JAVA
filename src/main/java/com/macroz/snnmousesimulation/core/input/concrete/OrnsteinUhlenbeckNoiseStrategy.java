@@ -2,8 +2,7 @@ package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
-import com.macroz.snnmousesimulation.utility.ParamChecks;
+import com.macroz.snnmousesimulation.config.ConfigParams;
 
 import java.util.Random;
 
@@ -33,11 +32,10 @@ public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
             double neighborCorrelation,
             boolean allowNegative,
             Long seed) {
-        this.baseCurrent = ParamChecks.finite("base_current", baseCurrent);
-        this.noiseStd = ParamChecks.nonNegative("noise_std", noiseStd);
-        this.tauMs = ParamChecks.positive("tau_ms", tauMs);
-        this.neighborCorrelation = ParamChecks.check("neighbor_correlation", neighborCorrelation,
-                neighborCorrelation >= 0.0 && neighborCorrelation < 1.0, "must be in range [0, 1)");
+        this.baseCurrent = baseCurrent;
+        this.noiseStd = noiseStd;
+        this.tauMs = tauMs;
+        this.neighborCorrelation = neighborCorrelation;
         this.independentFactor = Math.sqrt(1.0 - neighborCorrelation * neighborCorrelation);
         this.allowNegative = allowNegative;
         this.random = seed == null ? new Random() : new Random(seed);
@@ -45,12 +43,12 @@ public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
 
     public static OrnsteinUhlenbeckNoiseStrategy create(ConfigParams params) {
         return new OrnsteinUhlenbeckNoiseStrategy(
-                params.getDouble("base_current", 0.0),
-                params.getDouble("noise_std", 0.0),
-                params.getDouble("tau_ms", 20.0),
-                params.getDouble("neighbor_correlation", 0.0),
-                params.getBoolean("allow_negative", false),
-                params.getOptionalLong("seed").orElse(null));
+                params.getDouble("base_current", 0.0).get(),
+                params.getDouble("noise_std", 0.0).nonNegative().get(),
+                params.getDouble("tau_ms", 20.0).positive().get(),
+                params.getDouble("neighbor_correlation", 0.0).check(value -> value >= 0.0 && value < 1.0, "must be in range [0, 1)").get(),
+                params.getBoolean("allow_negative", false).get(),
+                params.getOptionalLong("seed").get());
     }
 
     @Override

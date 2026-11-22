@@ -1,6 +1,6 @@
 package com.macroz.snnmousesimulation.exception;
 
-import com.macroz.snnmousesimulation.utility.ConfigValue;
+import com.macroz.snnmousesimulation.config.ConfigValue;
 
 import java.util.Map;
 

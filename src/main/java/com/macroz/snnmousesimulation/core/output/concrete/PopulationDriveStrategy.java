@@ -1,7 +1,7 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
+import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
@@ -16,8 +16,8 @@ public class PopulationDriveStrategy implements OutputStrategy {
     }
 
     public static PopulationDriveStrategy create(ConfigParams params) {
-        double speed = params.getDouble("speed", 0.5);
-        double rotation = params.getDouble("turn_rate", 90.0);
+        double speed = params.getDouble("speed", 0.5).get();
+        double rotation = params.getDouble("turn_rate", 90.0).get();
         return new PopulationDriveStrategy(speed, rotation);
     }
 

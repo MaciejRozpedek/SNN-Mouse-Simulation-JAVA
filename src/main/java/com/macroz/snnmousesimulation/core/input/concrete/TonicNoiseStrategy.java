@@ -2,8 +2,7 @@ package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.utility.ConfigParams;
-import com.macroz.snnmousesimulation.utility.ParamChecks;
+import com.macroz.snnmousesimulation.config.ConfigParams;
 
 import java.util.Random;
 
@@ -18,18 +17,18 @@ public final class TonicNoiseStrategy implements InputStrategy {
     private final Random random;
 
     public TonicNoiseStrategy(double baseCurrent, double noiseStd, boolean allowNegative, Long seed) {
-        this.baseCurrent = ParamChecks.finite("base_current", baseCurrent);
-        this.noiseStd = ParamChecks.nonNegative("noise_std", noiseStd);
+        this.baseCurrent = baseCurrent;
+        this.noiseStd = noiseStd;
         this.allowNegative = allowNegative;
         this.random = seed == null ? new Random() : new Random(seed);
     }
 
     public static TonicNoiseStrategy create(ConfigParams params) {
         return new TonicNoiseStrategy(
-                params.getDouble("base_current", 0.0),
-                params.getDouble("noise_std", 0.0),
-                params.getBoolean("allow_negative", false),
-                params.getOptionalLong("seed").orElse(null));
+                params.getDouble("base_current", 0.0).get(),
+                params.getDouble("noise_std", 0.0).nonNegative().get(),
+                params.getBoolean("allow_negative", false).get(),
+                params.getOptionalLong("seed").get());
     }
 
     @Override
