@@ -33,6 +33,8 @@ public final class StrategyRegistry<T> {
         }
         try {
             return new ConfigParams(params, line, column).build(factory);
+        } catch (SnnParseException e) {
+            throw e;
         } catch (Exception e) {
             throw new AgentConfigurationException(kind, type, params, e);
         }

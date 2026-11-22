@@ -1,6 +1,8 @@
 package com.macroz.snnmousesimulation.api;
 
+import com.macroz.snnmousesimulation.exception.ConfigError;
 import com.macroz.snnmousesimulation.exception.InvalidConfigNameException;
+import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.service.SimulationEngine;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -77,6 +79,12 @@ public class SimulationController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String invalidConfigName(InvalidConfigNameException e) {
         return e.getMessage();
+    }
+
+    @ExceptionHandler(SnnParseException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public List<ConfigError> invalidConfig(SnnParseException e) {
+        return e.getErrors();
     }
 
     @ExceptionHandler(NoSuchFileException.class)

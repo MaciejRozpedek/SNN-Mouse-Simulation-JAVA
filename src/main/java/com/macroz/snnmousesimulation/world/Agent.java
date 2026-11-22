@@ -12,6 +12,7 @@ import com.macroz.snnmousesimulation.core.output.OutputConfig;
 import com.macroz.snnmousesimulation.core.output.OutputSystem;
 import com.macroz.snnmousesimulation.core.reaction.ReactionConfig;
 import com.macroz.snnmousesimulation.core.reaction.ReactionStrategy;
+import com.macroz.snnmousesimulation.exception.ConfigErrorCollector;
 import com.macroz.snnmousesimulation.registry.Registries;
 
 import lombok.Getter;
@@ -50,19 +51,23 @@ public class Agent implements AgentEffects {
         this.inputSystem = new InputSystem();
         this.outputSystem = new OutputSystem();
 
+        ConfigErrorCollector errors = new ConfigErrorCollector();
+
         for (InputConfig config : data.inputConfigs()) {
-            inputSystem.addInput(config.targetNeuronIndices(),
-                    Registries.INPUTS.create(config.sensorType(), config.params(), config.line(), config.column()));
+            errors.collect(() -> inputSystem.addInput(config.targetNeuronIndices(),
+                    Registries.INPUTS.create(config.sensorType(), config.params(), config.line(), config.column())));
         }
 
         for (OutputConfig config : data.outputConfigs()) {
-            outputSystem.addOutput(config.sourceNeuronIndices(),
-                    Registries.OUTPUTS.create(config.outputType(), config.params(), config.line(), config.column()));
+            errors.collect(() -> outputSystem.addOutput(config.sourceNeuronIndices(),
+                    Registries.OUTPUTS.create(config.outputType(), config.params(), config.line(), config.column())));
         }
 
         for (ReactionConfig config : data.reactionConfigs()) {
-            reactions.add(Registries.REACTIONS.create(config.reactionType(), config.params(), config.line(), config.column()));
+            errors.collect(() -> reactions.add(Registries.REACTIONS.create(config.reactionType(), config.params(), config.line(), config.column())));
         }
+
+        errors.throwIfAny();
     }
 
     public void update(InputFrame frame) {

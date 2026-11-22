@@ -1,6 +1,5 @@
 package com.macroz.snnmousesimulation.registry;
 
-import com.macroz.snnmousesimulation.exception.AgentConfigurationException;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ class StrategyRegistryTest {
         assertTrue(unknown.getMessage().contains("OTHER"), unknown.getMessage());
         assertTrue(unknown.getMessage().contains("line: 7, column: 3"), unknown.getMessage());
 
-        var missing = assertThrows(AgentConfigurationException.class, () -> registry.create("NEEDS_VALUE", Map.of(), 7, 3));
+        var missing = assertThrows(SnnParseException.class, () -> registry.create("NEEDS_VALUE", Map.of(), 7, 3));
         assertTrue(missing.getMessage().contains("'value'"), missing.getMessage());
         assertTrue(missing.getMessage().contains("line: 7, column: 3"), missing.getMessage());
     }

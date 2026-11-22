@@ -6,6 +6,7 @@ import com.macroz.snnmousesimulation.core.SnnNetworkData;
 import com.macroz.snnmousesimulation.core.input.InputConfig;
 import com.macroz.snnmousesimulation.core.output.OutputConfig;
 import com.macroz.snnmousesimulation.core.reaction.ReactionConfig;
+import com.macroz.snnmousesimulation.exception.ConfigErrorCollector;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.loader.structure.GroupInfo;
 import com.macroz.snnmousesimulation.loader.structure.NeuronInfo;
@@ -14,6 +15,7 @@ import com.macroz.snnmousesimulation.utility.ConfigValue;
 import com.macroz.snnmousesimulation.utility.WeightGenerator;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.Mark;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.nodes.*;
 
 import java.io.InputStream;
@@ -26,9 +28,8 @@ public class NetworkTopologyLoader {
     private PlasticityParams plasticity;
     private final List<IzhikevichParams> neuronParamTypes = new ArrayList<>();
     private final Map<String, Integer> neuronTypeToIdMap = new HashMap<>();
+    private boolean neuronTypesLoaded;
     private final List<Integer> globalNeuronTypeIds = new ArrayList<>();
-    private final List<Double> initialV = new ArrayList<>();
-    private final List<Double> initialU = new ArrayList<>();
 
     private final List<List<Integer>> synapticTargets = new ArrayList<>();
     private final List<List<Double>> synapticWeights = new ArrayList<>();
@@ -43,6 +44,7 @@ public class NetworkTopologyLoader {
     private final List<InputConfig> inputConfigs = new ArrayList<>();
     private final List<OutputConfig> outputConfigs = new ArrayList<>();
     private final List<ReactionConfig> reactionConfigs = new ArrayList<>();
+    private final ConfigErrorCollector errors = new ConfigErrorCollector();
 
     public record GroupPair(GroupInfo from, GroupInfo to) {
     }
@@ -50,18 +52,24 @@ public class NetworkTopologyLoader {
     public SnnNetworkData load(InputStream inputStream) {
         Yaml yaml = new Yaml();
         if (inputStream == null) throw new SnnParseException("Wrong path to YAML file.");
-        Node root = yaml.compose(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+        Node root;
+        try {
+            root = yaml.compose(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+        } catch (MarkedYAMLException e) {
+            throw new SnnParseException(e.getProblem(), e.getProblemMark());
+        }
         if (root == null) throw new SnnParseException("Empty YAML file.");
-        if (!(root instanceof MappingNode)) throw new SnnParseException("Root must be a mapping.", root.getStartMark());
+        if (!(root instanceof MappingNode)) throw new SnnParseException("Root must be a map.", root.getStartMark());
 
-        plasticity = loadPlasticity(getChildNodeRequired(root, "plasticity"));
-        loadNeuronTypes(getChildNodeRequired(root, "neuron_types"));
+        errors.collect(() -> requireOnlyKeys(root, List.of("plasticity", "neuron_types", "groups", "inputs", "outputs", "reactions", "connections")));
+        errors.collect(() -> plasticity = loadPlasticity(getChildNodeRequired(root, "plasticity")));
+        errors.collect(() -> loadNeuronTypes(getChildNodeRequired(root, "neuron_types")));
 
         rootGroup = new GroupInfo();
         rootGroup.setFullName("root");
         rootGroup.setStartIndex(0);
 
-        loadGroups(getChildNodeRequired(root, "groups"), rootGroup);
+        errors.collect(() -> loadGroups(getChildNodeRequired(root, "groups"), rootGroup));
         rootGroup.setTotalCount(totalNeuronCount);
 
         for (int i = 0; i < totalNeuronCount; i++) {
@@ -70,30 +78,34 @@ public class NetworkTopologyLoader {
             existingConnections.add(new HashSet<>());
         }
 
-        loadConnections(getChildNodeRequired(root, "connections"));
+        Node connectionsNode = getChildNode(root, "connections");
+        if (connectionsNode != null) {
+            errors.collect(() -> loadConnections(connectionsNode));
+        }
 
         Node inputsNode = getChildNode(root, "inputs");
         if (inputsNode != null) {
-            loadInputs(inputsNode);
+            errors.collect(() -> loadInputs(inputsNode));
         }
 
         Node outputsNode = getChildNode(root, "outputs");
         if (outputsNode != null) {
-            loadOutputs(outputsNode);
+            errors.collect(() -> loadOutputs(outputsNode));
         }
 
         Node reactionsNode = getChildNode(root, "reactions");
         if (reactionsNode != null) {
-            loadReactions(reactionsNode);
+            errors.collect(() -> loadReactions(reactionsNode));
         }
 
+        errors.throwIfAny();
         return buildDto();
     }
 
     private SnnNetworkData buildDto() {
         int[] typeIdsArr = globalNeuronTypeIds.stream().mapToInt(i -> i).toArray();
-        double[] vArr = initialV.stream().mapToDouble(d -> d).toArray();
-        double[] uArr = initialU.stream().mapToDouble(d -> d).toArray();
+        double[] vArr = globalNeuronTypeIds.stream().mapToDouble(typeId -> neuronParamTypes.get(typeId).v0()).toArray();
+        double[] uArr = globalNeuronTypeIds.stream().mapToDouble(typeId -> neuronParamTypes.get(typeId).u0()).toArray();
 
         int[][] targetsArr = new int[totalNeuronCount][];
         double[][] weightsArr = new double[totalNeuronCount][];
@@ -126,35 +138,38 @@ public class NetworkTopologyLoader {
         }
 
         for (Node inputNode : sequenceNode.getValue()) {
-            requireOnlyKeys(inputNode, List.of("name", "input_type", "target_group", "target_type", "params"));
-            String name = nodeAs(getChildNodeRequired(inputNode, "name"), String.class);
-            String type = nodeAs(getChildNodeRequired(inputNode, "input_type"), String.class);
-            String target = nodeAs(getChildNodeRequired(inputNode, "target_group"), String.class);
-            String targetType = nodeAs(getChildNodeRequired(inputNode, "target_type"), String.class);
-
-            Map<String, ConfigValue> params = loadParams(inputNode);
-
-            var targetGroup = findMatchingGroups(target, target, false).stream()
-                    .filter(pair -> pair.from().getFullName().equals(pair.to().getFullName()))
-                    .map(GroupPair::from)
-                    .reduce((a, b) -> {
-                        throw new SnnParseException("Input target group '" + target + "' is ambiguous.", inputNode.getStartMark());
-                    })
-                    .orElseThrow(() -> new SnnParseException("Input target group '" + target + "' not found.", inputNode.getStartMark()));
-
-            int targetTypeId = targetType.equals("all") ? -1 : getNeuronTypeId(targetType, inputNode);
-
-            List<Integer> targetNeurons = collectNeurons(targetGroup, targetTypeId);
-
-            inputConfigs.add(new InputConfig(
-                    name,
-                    type,
-                    targetNeurons.stream().mapToInt(i -> i).toArray(),
-                    params,
-                    inputNode.getStartMark().getLine() + 1,
-                    inputNode.getStartMark().getColumn() + 1
-            ));
+            errors.collect(() -> loadInput(inputNode));
         }
+    }
+
+    private void loadInput(Node inputNode) {
+        requireOnlyKeys(inputNode, List.of("name", "input_type", "target_group", "target_type", "params"));
+        String name = nodeAs(getChildNodeRequired(inputNode, "name"), String.class);
+        String type = nodeAs(getChildNodeRequired(inputNode, "input_type"), String.class);
+        Node targetNode = getChildNodeRequired(inputNode, "target_group");
+        String target = readGroupPattern(targetNode);
+        int targetTypeId = readNeuronTypeId(inputNode, "target_type");
+
+        Map<String, ConfigValue> params = loadParams(inputNode);
+
+        var targetGroup = findMatchingGroups(target, target, false).stream()
+                .filter(pair -> pair.from().getFullName().equals(pair.to().getFullName()))
+                .map(GroupPair::from)
+                .reduce((a, b) -> {
+                    throw new SnnParseException("Input target group '" + target + "' is ambiguous.", targetNode.getStartMark());
+                })
+                .orElseThrow(() -> new SnnParseException("Input target group '" + target + "' not found.", targetNode.getStartMark()));
+
+        List<Integer> targetNeurons = collectNeurons(targetGroup, targetTypeId);
+
+        inputConfigs.add(new InputConfig(
+                name,
+                type,
+                targetNeurons.stream().mapToInt(i -> i).toArray(),
+                params,
+                inputNode.getStartMark().getLine() + 1,
+                inputNode.getStartMark().getColumn() + 1
+        ));
     }
 
     private void loadOutputs(Node node) {
@@ -163,34 +178,38 @@ public class NetworkTopologyLoader {
         }
 
         for (Node outputNode : sequenceNode.getValue()) {
-            requireOnlyKeys(outputNode, List.of("name", "output_type", "source_group", "source_type", "params"));
-            String name = nodeAs(getChildNodeRequired(outputNode, "name"), String.class);
-            String strategyType = nodeAs(getChildNodeRequired(outputNode, "output_type"), String.class);
-            String sourceGroupPattern = nodeAs(getChildNodeRequired(outputNode, "source_group"), String.class);
-            String sourceType = nodeAs(getChildNodeRequired(outputNode, "source_type"), String.class);
-
-            Map<String, ConfigValue> params = loadParams(outputNode);
-
-            var sourceGroup = findMatchingGroups(sourceGroupPattern, sourceGroupPattern, false).stream()
-                    .filter(pair -> pair.from().getFullName().equals(pair.to().getFullName()))
-                    .map(GroupPair::from)
-                    .reduce((a, b) -> {
-                        throw new SnnParseException("Output source group '" + sourceGroupPattern + "' is ambiguous.", outputNode.getStartMark());
-                    })
-                    .orElseThrow(() -> new SnnParseException("Output source group '" + sourceGroupPattern + "' not found.", outputNode.getStartMark()));
-
-            int sourceTypeId = sourceType.equals("all") ? -1 : getNeuronTypeId(sourceType, outputNode);
-            List<Integer> sourceNeurons = collectNeurons(sourceGroup, sourceTypeId);
-
-            outputConfigs.add(new OutputConfig(
-                    name,
-                    strategyType,
-                    sourceNeurons.stream().mapToInt(i -> i).toArray(),
-                    params,
-                    outputNode.getStartMark().getLine() + 1,
-                    outputNode.getStartMark().getColumn() + 1
-            ));
+            errors.collect(() -> loadOutput(outputNode));
         }
+    }
+
+    private void loadOutput(Node outputNode) {
+        requireOnlyKeys(outputNode, List.of("name", "output_type", "source_group", "source_type", "params"));
+        String name = nodeAs(getChildNodeRequired(outputNode, "name"), String.class);
+        String strategyType = nodeAs(getChildNodeRequired(outputNode, "output_type"), String.class);
+        Node sourceNode = getChildNodeRequired(outputNode, "source_group");
+        String sourceGroupPattern = readGroupPattern(sourceNode);
+        int sourceTypeId = readNeuronTypeId(outputNode, "source_type");
+
+        Map<String, ConfigValue> params = loadParams(outputNode);
+
+        var sourceGroup = findMatchingGroups(sourceGroupPattern, sourceGroupPattern, false).stream()
+                .filter(pair -> pair.from().getFullName().equals(pair.to().getFullName()))
+                .map(GroupPair::from)
+                .reduce((a, b) -> {
+                    throw new SnnParseException("Output source group '" + sourceGroupPattern + "' is ambiguous.", sourceNode.getStartMark());
+                })
+                .orElseThrow(() -> new SnnParseException("Output source group '" + sourceGroupPattern + "' not found.", sourceNode.getStartMark()));
+
+        List<Integer> sourceNeurons = collectNeurons(sourceGroup, sourceTypeId);
+
+        outputConfigs.add(new OutputConfig(
+                name,
+                strategyType,
+                sourceNeurons.stream().mapToInt(i -> i).toArray(),
+                params,
+                outputNode.getStartMark().getLine() + 1,
+                outputNode.getStartMark().getColumn() + 1
+        ));
     }
 
     private void loadReactions(Node node) {
@@ -199,15 +218,19 @@ public class NetworkTopologyLoader {
         }
 
         for (Node reactionNode : sequenceNode.getValue()) {
-            requireOnlyKeys(reactionNode, List.of("name", "reaction_type", "params"));
-            reactionConfigs.add(new ReactionConfig(
-                    nodeAs(getChildNodeRequired(reactionNode, "name"), String.class),
-                    nodeAs(getChildNodeRequired(reactionNode, "reaction_type"), String.class),
-                    loadParams(reactionNode),
-                    reactionNode.getStartMark().getLine() + 1,
-                    reactionNode.getStartMark().getColumn() + 1
-            ));
+            errors.collect(() -> loadReaction(reactionNode));
         }
+    }
+
+    private void loadReaction(Node reactionNode) {
+        requireOnlyKeys(reactionNode, List.of("name", "reaction_type", "params"));
+        reactionConfigs.add(new ReactionConfig(
+                nodeAs(getChildNodeRequired(reactionNode, "name"), String.class),
+                nodeAs(getChildNodeRequired(reactionNode, "reaction_type"), String.class),
+                loadParams(reactionNode),
+                reactionNode.getStartMark().getLine() + 1,
+                reactionNode.getStartMark().getColumn() + 1
+        ));
     }
 
     private Map<String, ConfigValue> loadParams(Node parentNode) {
@@ -273,120 +296,138 @@ public class NetworkTopologyLoader {
 
         for (NodeTuple tuple : mappingNode.getValue()) {
             String typeName = nodeAs(tuple.getKeyNode(), String.class);
-            Node paramsNode = tuple.getValueNode();
-
-            double a = nodeAs(getChildNodeRequired(paramsNode, "a"), Double.class);
-            double b = nodeAs(getChildNodeRequired(paramsNode, "b"), Double.class);
-            double c = nodeAs(getChildNodeRequired(paramsNode, "c"), Double.class);
-            double d = nodeAs(getChildNodeRequired(paramsNode, "d"), Double.class);
-            double v0 = nodeAs(getChildNodeRequired(paramsNode, "v0"), Double.class);
-            double u0 = nodeAs(getChildNodeRequired(paramsNode, "u0"), Double.class);
-
+            if (neuronTypeToIdMap.containsKey(typeName)) {
+                throw new SnnParseException("Duplicate neuron type: " + typeName, tuple.getKeyNode().getStartMark());
+            }
             int typeId = neuronParamTypes.size();
-            neuronParamTypes.add(new IzhikevichParams(a, b, c, d, v0, u0));
             neuronTypeToIdMap.put(typeName, typeId);
+            neuronParamTypes.add(null);
+            errors.collect(() -> neuronParamTypes.set(typeId, loadNeuronParams(tuple.getValueNode())));
         }
+        neuronTypesLoaded = true;
+    }
+
+    private IzhikevichParams loadNeuronParams(Node paramsNode) {
+        requireOnlyKeys(paramsNode, List.of("a", "b", "c", "d", "v0", "u0"));
+        double a = nodeAs(getChildNodeRequired(paramsNode, "a"), Double.class);
+        double b = nodeAs(getChildNodeRequired(paramsNode, "b"), Double.class);
+        double c = nodeAs(getChildNodeRequired(paramsNode, "c"), Double.class);
+        double d = nodeAs(getChildNodeRequired(paramsNode, "d"), Double.class);
+        double v0 = nodeAs(getChildNodeRequired(paramsNode, "v0"), Double.class);
+        double u0 = nodeAs(getChildNodeRequired(paramsNode, "u0"), Double.class);
+
+        return new IzhikevichParams(a, b, c, d, v0, u0);
     }
 
     private void loadGroups(Node node, GroupInfo parentGroup) {
         if (!(node instanceof SequenceNode sequenceNode)) {
-            throw new SnnParseException("Expected sequence of groups.", node.getStartMark());
+            throw new SnnParseException((parentGroup == rootGroup ? "section 'groups'" : "'subgroups'") + " must be a sequence.", node.getStartMark());
         }
-
-        int currentStartIndex = parentGroup.getStartIndex();
 
         for (Node groupNode : sequenceNode.getValue()) {
-            String name = nodeAs(getChildNodeRequired(groupNode, "name"), String.class);
-
-            GroupInfo subgroup = new GroupInfo();
-            subgroup.setName(name);
-            subgroup.setFullName(parentGroup.getFullName().equals("root") ? name : parentGroup.getFullName() + "." + name);
-            subgroup.setStartIndex(currentStartIndex);
-
-            Node neuronsNode = getChildNode(groupNode, "neurons");
-            Node subgroupsNode = getChildNode(groupNode, "subgroups");
-
-            if (neuronsNode != null && subgroupsNode != null) {
-                throw new SnnParseException("Group '" + subgroup.getFullName() + "' cannot have both 'neurons' and 'subgroups'.", groupNode.getStartMark());
-            }
-
-            if (neuronsNode != null) {
-                loadNeuronData(neuronsNode, subgroup);
-            } else if (subgroupsNode != null) {
-                loadGroups(subgroupsNode, subgroup);
-            }
-
-            subgroup.setTotalCount(totalNeuronCount - subgroup.getStartIndex());
-            parentGroup.getSubgroups().add(subgroup);
-            currentStartIndex += subgroup.getTotalCount();
+            errors.collect(() -> loadGroup(groupNode, parentGroup));
         }
+    }
+
+    private void loadGroup(Node groupNode, GroupInfo parentGroup) {
+        Node nameNode = getChildNodeRequired(groupNode, "name");
+        String name = nodeAs(nameNode, String.class);
+        if (!name.matches("[A-Za-z0-9_-]+")) {
+            throw new SnnParseException("Invalid group name '" + name + "': only letters, digits, '_' and '-' are allowed.", nameNode.getStartMark());
+        }
+
+        GroupInfo subgroup = new GroupInfo();
+        subgroup.setName(name);
+        subgroup.setFullName(parentGroup.getFullName().equals("root") ? name : parentGroup.getFullName() + "." + name);
+        subgroup.setStartIndex(totalNeuronCount);
+        parentGroup.getSubgroups().add(subgroup);
+
+        requireOnlyKeys(groupNode, List.of("name", "neurons", "subgroups"));
+        Node neuronsNode = getChildNode(groupNode, "neurons");
+        Node subgroupsNode = getChildNode(groupNode, "subgroups");
+
+        if (neuronsNode != null && subgroupsNode != null) {
+            throw new SnnParseException("Group '" + subgroup.getFullName() + "' cannot have both 'neurons' and 'subgroups'.", groupNode.getStartMark());
+        }
+
+        if (neuronsNode != null) {
+            loadNeuronData(neuronsNode, subgroup);
+        } else if (subgroupsNode != null) {
+            loadGroups(subgroupsNode, subgroup);
+        }
+
+        subgroup.setTotalCount(totalNeuronCount - subgroup.getStartIndex());
     }
 
     private void loadNeuronData(Node neuronsNode, GroupInfo groupInfo) {
         if (!(neuronsNode instanceof SequenceNode sequenceNode)) {
-            throw new SnnParseException("Expected sequence for 'neurons'.", neuronsNode.getStartMark());
+            throw new SnnParseException("'neurons' must be a sequence.", neuronsNode.getStartMark());
         }
 
         for (Node nNode : sequenceNode.getValue()) {
-            String typeName = nodeAs(getChildNodeRequired(nNode, "type"), String.class);
-            int count = nodeAs(getChildNodeRequired(nNode, "count"), Integer.class);
-
-            if (count > 0) {
-                if (!neuronTypeToIdMap.containsKey(typeName)) {
-                    throw new SnnParseException("Unknown neuron type: " + typeName, nNode.getStartMark());
-                }
-                int typeId = neuronTypeToIdMap.get(typeName);
-
-                NeuronInfo nInfo = new NeuronInfo(typeId, count, totalNeuronCount);
-                groupInfo.getNeurons().add(nInfo);
-
-                for (int i = 0; i < count; i++) {
-                    globalNeuronTypeIds.add(typeId);
-                    IzhikevichParams params = neuronParamTypes.get(typeId);
-                    initialV.add(params.v0());
-                    initialU.add(params.u0());
-                }
-                totalNeuronCount += count;
-            }
+            errors.collect(() -> loadNeuronEntry(nNode, groupInfo));
         }
+    }
+
+    private void loadNeuronEntry(Node nNode, GroupInfo groupInfo) {
+        requireOnlyKeys(nNode, List.of("type", "count"));
+        Node typeNode = getChildNodeRequired(nNode, "type");
+        String typeName = nodeAs(typeNode, String.class);
+        int count = getCount(nNode);
+
+        if (count == 0) {
+            return;
+        }
+        int typeId = getNeuronTypeId(typeName, typeNode);
+
+        NeuronInfo nInfo = new NeuronInfo(typeId, count, totalNeuronCount);
+        groupInfo.getNeurons().add(nInfo);
+
+        for (int i = 0; i < count; i++) {
+            globalNeuronTypeIds.add(typeId);
+        }
+        totalNeuronCount += count;
     }
 
     private void loadConnections(Node node) {
         if (!(node instanceof SequenceNode sequenceNode)) {
-            throw new SnnParseException("Expected sequence for 'connections'.", node.getStartMark());
+            throw new SnnParseException("section 'connections' must be a sequence.", node.getStartMark());
         }
 
         for (Node connectionNode : sequenceNode.getValue()) {
-            String fromGroup = nodeAs(getChildNodeRequired(connectionNode, "from"), String.class);
-            String toGroup = nodeAs(getChildNodeRequired(connectionNode, "to"), String.class);
-            String fromType = nodeAs(getChildNodeRequired(connectionNode, "from_type"), String.class);
-            String toType = nodeAs(getChildNodeRequired(connectionNode, "to_type"), String.class);
+            errors.collect(() -> loadConnection(connectionNode));
+        }
+    }
 
-            boolean excludeSelf = false;
-            Node excludeNode = getChildNode(connectionNode, "exclude_self");
-            if (excludeNode != null) {
-                excludeSelf = nodeAs(excludeNode, Boolean.class);
-            }
+    private void loadConnection(Node connectionNode) {
+        requireOnlyKeys(connectionNode, List.of("from", "to", "from_type", "to_type", "exclude_self", "weight", "rule"));
+        String fromGroup = readGroupPattern(getChildNodeRequired(connectionNode, "from"));
+        String toGroup = readGroupPattern(getChildNodeRequired(connectionNode, "to"));
+        int fromTypeId = readNeuronTypeId(connectionNode, "from_type");
+        int toTypeId = readNeuronTypeId(connectionNode, "to_type");
 
-            Node ruleNode = getChildNodeRequired(connectionNode, "rule");
-            Node weightNode = getChildNodeRequired(connectionNode, "weight");
+        boolean excludeSelf = false;
+        Node excludeNode = getChildNode(connectionNode, "exclude_self");
+        if (excludeNode != null) {
+            excludeSelf = nodeAs(excludeNode, Boolean.class);
+        }
 
-            WeightGenerator weightGen = createWeightGenerator(weightNode);
+        Node ruleNode = getChildNodeRequired(connectionNode, "rule");
+        requireOnlyKeys(ruleNode, List.of("type", "allow_autapses", "probability", "count"));
+        Node weightNode = getChildNodeRequired(connectionNode, "weight");
 
-            List<GroupPair> matchedPairs = findMatchingGroups(fromGroup, toGroup, excludeSelf);
+        WeightGenerator weightGen = createWeightGenerator(weightNode);
 
-            for (GroupPair pair : matchedPairs) {
-                createConnectionsBetweenGroups(pair.from(), pair.to(), fromType, toType, ruleNode, weightGen);
-            }
+        List<GroupPair> matchedPairs = findMatchingGroups(fromGroup, toGroup, excludeSelf);
+
+        for (GroupPair pair : matchedPairs) {
+            createConnectionsBetweenGroups(pair.from(), pair.to(), fromTypeId, toTypeId, ruleNode, weightGen);
         }
     }
 
     private void createConnectionsBetweenGroups(GroupInfo fromGroup, GroupInfo toGroup,
-                                                String fromType, String toType,
+                                                int fromTypeId, int toTypeId,
                                                 Node ruleNode, WeightGenerator weightGen) {
-
-        int fromTypeId = fromType.equals("all") ? -1 : getNeuronTypeId(fromType, ruleNode);
-        int toTypeId = toType.equals("all") ? -1 : getNeuronTypeId(toType, ruleNode);
 
         List<Integer> fromNeurons = collectNeurons(fromGroup, fromTypeId);
         List<Integer> toNeurons = collectNeurons(toGroup, toTypeId);
@@ -420,7 +461,11 @@ public class NetworkTopologyLoader {
                 }
             }
             case "probabilistic" -> {
-                double probability = nodeAs(getChildNodeRequired(ruleNode, "probability"), Double.class);
+                Node probabilityNode = getChildNodeRequired(ruleNode, "probability");
+                double probability = nodeAs(probabilityNode, Double.class);
+                if (!(probability >= 0 && probability <= 1)) {
+                    throw new SnnParseException("Probability must be between 0 and 1, got " + probability + ".", probabilityNode.getStartMark());
+                }
                 for (int src : fromNeurons) {
                     for (int tgt : toNeurons) {
                         if (random.nextDouble() < probability) {
@@ -430,7 +475,7 @@ public class NetworkTopologyLoader {
                 }
             }
             case "fixed_out_degree" -> {
-                int count = nodeAs(getChildNodeRequired(ruleNode, "count"), Integer.class);
+                int count = getCount(ruleNode);
                 for (int src : fromNeurons) {
                     List<Integer> candidates = new ArrayList<>();
                     for (int tgt : toNeurons) {
@@ -445,7 +490,7 @@ public class NetworkTopologyLoader {
                 }
             }
             case "fixed_in_degree" -> {
-                int count = nodeAs(getChildNodeRequired(ruleNode, "count"), Integer.class);
+                int count = getCount(ruleNode);
                 for (int tgt : toNeurons) {
                     List<Integer> candidates = new ArrayList<>();
                     for (int src : fromNeurons) {
@@ -500,11 +545,26 @@ public class NetworkTopologyLoader {
         }
     }
 
+    private int readNeuronTypeId(Node parent, String key) {
+        Node node = getChildNodeRequired(parent, key);
+        String typeName = nodeAs(node, String.class);
+        return typeName.equals("all") ? -1 : getNeuronTypeId(typeName, node);
+    }
+
     private int getNeuronTypeId(String typeName, Node context) {
-        if (!neuronTypeToIdMap.containsKey(typeName)) {
-            throw new SnnParseException("Unknown neuron type '" + typeName + "' in connections.", context.getStartMark());
+        if (!neuronTypeToIdMap.containsKey(typeName) && neuronTypesLoaded) {
+            throw new SnnParseException("Unknown neuron type: " + typeName, context.getStartMark());
         }
-        return neuronTypeToIdMap.get(typeName);
+        return neuronTypeToIdMap.getOrDefault(typeName, -1);
+    }
+
+    private int getCount(Node parent) {
+        Node countNode = getChildNodeRequired(parent, "count");
+        int count = nodeAs(countNode, Integer.class);
+        if (count < 0) {
+            throw new SnnParseException("Count must be non-negative, got " + count + ".", countNode.getStartMark());
+        }
+        return count;
     }
 
     private WeightGenerator createWeightGenerator(Node weightNode) {
@@ -512,6 +572,7 @@ public class NetworkTopologyLoader {
             if (!(weightNode instanceof MappingNode)) {
                 throw new SnnParseException("Weight definition must be a map.", weightNode.getStartMark());
             }
+            requireOnlyKeys(weightNode, List.of("fixed", "uniform", "normal"));
 
             Node fixedNode = getChildNode(weightNode, "fixed");
             Node uniformNode = getChildNode(weightNode, "uniform");
@@ -553,7 +614,7 @@ public class NetworkTopologyLoader {
 
     protected List<GroupPair> findMatchingGroups(String fromPattern, String toPattern, boolean excludeSelf) {
         List<GroupPair> matchedPairs = new ArrayList<>();
-        Map<Integer, String> wildcardValues = new HashMap<>();
+        Map<String, String> wildcardValues = new HashMap<>(); // wildcard id ("x" in "[x]") -> name of the group it matched
 
         String[] fromSegments = fromPattern.split("\\.");
         String[] toSegments = toPattern.split("\\.");
@@ -564,7 +625,7 @@ public class NetworkTopologyLoader {
 
     private void findMatchingGroupsRecursive(GroupInfo currentFrom, GroupInfo rootForTo,
                                              String[] fromSegments, String[] toSegments,
-                                             int index, Map<Integer, String> wildcardValues,
+                                             int index, Map<String, String> wildcardValues,
                                              boolean excludeSelf, List<GroupPair> matchedPairs) {
 
         if (index == fromSegments.length) {
@@ -575,7 +636,7 @@ public class NetworkTopologyLoader {
         String segment = fromSegments[index];
 
         if (isWildcard(segment)) {
-            int wildcardId = getWildcardNumber(segment);
+            String wildcardId = getWildcardId(segment);
 
             if (wildcardValues.containsKey(wildcardId)) {
                 String expectedName = wildcardValues.get(wildcardId);
@@ -586,7 +647,7 @@ public class NetworkTopologyLoader {
                 }
             } else {
                 for (GroupInfo sub : currentFrom.getSubgroups()) {
-                    Map<Integer, String> nextWildcards = new HashMap<>(wildcardValues);
+                    Map<String, String> nextWildcards = new HashMap<>(wildcardValues);
                     nextWildcards.put(wildcardId, sub.getName());
                     findMatchingGroupsRecursive(sub, rootForTo, fromSegments, toSegments, index + 1, nextWildcards, excludeSelf, matchedPairs);
                 }
@@ -602,7 +663,7 @@ public class NetworkTopologyLoader {
 
     private void findMatchingToGroups(GroupInfo fixedFrom, GroupInfo currentTo,
                                       String[] toSegments, int index,
-                                      Map<Integer, String> wildcardValues,
+                                      Map<String, String> wildcardValues,
                                       boolean excludeSelf, List<GroupPair> matchedPairs) {
 
         if (index == toSegments.length) {
@@ -616,7 +677,7 @@ public class NetworkTopologyLoader {
         String segment = toSegments[index];
 
         if (isWildcard(segment)) {
-            int wildcardId = getWildcardNumber(segment);
+            String wildcardId = getWildcardId(segment);
             if (wildcardValues.containsKey(wildcardId)) {
                 String expectedName = wildcardValues.get(wildcardId);
                 for (GroupInfo sub : currentTo.getSubgroups()) {
@@ -626,7 +687,7 @@ public class NetworkTopologyLoader {
                 }
             } else {
                 for (GroupInfo sub : currentTo.getSubgroups()) {
-                    Map<Integer, String> nextWildcards = new HashMap<>(wildcardValues);
+                    Map<String, String> nextWildcards = new HashMap<>(wildcardValues);
                     nextWildcards.put(wildcardId, sub.getName());
                     findMatchingToGroups(fixedFrom, sub, toSegments, index + 1, nextWildcards, excludeSelf, matchedPairs);
                 }
@@ -640,12 +701,25 @@ public class NetworkTopologyLoader {
         }
     }
 
-    private boolean isWildcard(String segment) {
-        return segment.startsWith("[") && segment.endsWith("]") && segment.length() > 2;
+    private String readGroupPattern(Node node) {
+        String pattern = nodeAs(node, String.class);
+        for (String segment : pattern.split("\\.", -1)) {
+            if (segment.isEmpty()) {
+                throw new SnnParseException("Invalid group path '" + pattern + "': empty part between dots.", node.getStartMark());
+            }
+            if (isWildcard(segment) && !getWildcardId(segment).matches("[A-Za-z0-9]+")) {
+                throw new SnnParseException("Invalid wildcard '" + segment + "': only letters and digits are allowed.", node.getStartMark());
+            }
+        }
+        return pattern;
     }
 
-    private int getWildcardNumber(String segment) {
-        return Integer.parseInt(segment.substring(1, segment.length() - 1));
+    private boolean isWildcard(String segment) {
+        return segment.startsWith("[") && segment.endsWith("]");
+    }
+
+    private String getWildcardId(String segment) {
+        return segment.substring(1, segment.length() - 1);
     }
 
     private Node getChildNode(Node parent, String key) {
@@ -655,7 +729,7 @@ public class NetworkTopologyLoader {
         for (NodeTuple tuple : mappingNode.getValue()) {
             if (tuple.getKeyNode() instanceof ScalarNode keyNode) {
                 if (keyNode.getValue().equals(key)) {
-                    return tuple.getValueNode();
+                    return Tag.NULL.equals(tuple.getValueNode().getTag()) ? null : tuple.getValueNode();
                 }
             }
         }
@@ -674,11 +748,15 @@ public class NetworkTopologyLoader {
         if (!(node instanceof MappingNode mappingNode)) {
             return;
         }
+        Set<String> seen = new HashSet<>();
         for (NodeTuple tuple : mappingNode.getValue()) {
             String key = nodeAs(tuple.getKeyNode(), String.class);
             if (!allowed.contains(key)) {
                 throw new SnnParseException("Unknown key '" + key + "'. Allowed keys: " + String.join(", ", allowed) + ".",
                         tuple.getKeyNode().getStartMark());
+            }
+            if (!seen.add(key)) {
+                throw new SnnParseException("Duplicate key '" + key + "'.", tuple.getKeyNode().getStartMark());
             }
         }
     }
@@ -686,14 +764,27 @@ public class NetworkTopologyLoader {
     @SuppressWarnings("unchecked")
     private <T> T nodeAs(Node node, Class<T> clazz) {
         if (!(node instanceof ScalarNode scalarNode)) {
-            throw new SnnParseException("Expected scalar value.", node.getStartMark());
+            throw new SnnParseException("Expected a single value.", node.getStartMark());
         }
         String value = scalarNode.getValue();
+        if (clazz != String.class && !scalarNode.isPlain()) {
+            throw new SnnParseException("Invalid format for type " + clazz.getSimpleName() + ": \"" + value + "\"", node.getStartMark());
+        }
         try {
-            if (clazz == Double.class) return (T) Double.valueOf(value);
+            if (clazz == Double.class) {
+                double parsed = Double.parseDouble(value);
+                if (!value.matches("[-+]?[0-9.]+([eE][-+]?[0-9]+)?") || !Double.isFinite(parsed)) {
+                    throw new NumberFormatException(value);
+                }
+                return (T) Double.valueOf(parsed);
+            }
             if (clazz == Integer.class) return (T) Integer.valueOf(value);
             if (clazz == String.class) return (T) value;
-            if (clazz == Boolean.class) return (T) Boolean.valueOf(value);
+            if (clazz == Boolean.class) {
+                if (value.equalsIgnoreCase("true")) return (T) Boolean.TRUE;
+                if (value.equalsIgnoreCase("false")) return (T) Boolean.FALSE;
+                throw new SnnParseException("Invalid format for type Boolean: " + value, node.getStartMark());
+            }
         } catch (NumberFormatException e) {
             throw new SnnParseException("Invalid format for type " + clazz.getSimpleName() + ": " + value, node.getStartMark());
         }
