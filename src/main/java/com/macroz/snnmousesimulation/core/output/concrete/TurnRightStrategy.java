@@ -1,21 +1,27 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.ParamRange;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
-import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
 /** Maps every spike in the assigned population to a negative rotation. */
+@StrategyName("Turn Right")
 public final class TurnRightStrategy implements OutputStrategy {
 
-    private final double rotationDegreesPerSecond;
+    @ParamKey("turn_rate")
+    @ParamName("Turn Rate")
+    @ParamDescription("Maximum right turn rate in degrees per second.")
+    @ParamDefault("0.03")
+    @ParamRange(min = 0)
+    private double rotationDegreesPerSecond;
 
-    private TurnRightStrategy(double rotationDegreesPerSecond) {
-        this.rotationDegreesPerSecond = rotationDegreesPerSecond;
-    }
-
-    public static TurnRightStrategy create(ConfigParams params) {
-        return new TurnRightStrategy(params.getDouble("turn_rate", 0.03).nonNegative().get());
+    private TurnRightStrategy() {
     }
 
     @Override

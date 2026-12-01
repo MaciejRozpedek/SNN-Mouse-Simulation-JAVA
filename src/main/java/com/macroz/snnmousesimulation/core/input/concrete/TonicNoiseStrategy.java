@@ -1,34 +1,63 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.ParamRange;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.config.ConfigParams;
+import jakarta.annotation.PostConstruct;
 
 import java.util.Random;
 
 /**
  * Injects a constant background current with independent Gaussian noise.
  */
+@StrategyName("Tonic Noise")
 public final class TonicNoiseStrategy implements InputStrategy {
 
-    private final double baseCurrent;
-    private final double noiseStd;
-    private final boolean allowNegative;
-    private final Random random;
+    @ParamKey("base_current")
+    @ParamName("Base Current")
+    @ParamDescription("Mean background current.")
+    @ParamDefault("0.0")
+    private double baseCurrent;
+
+    @ParamKey("noise_std")
+    @ParamName("Noise Standard Deviation")
+    @ParamDescription("Gaussian standard deviation.")
+    @ParamDefault("0.0")
+    @ParamRange(min = 0)
+    private double noiseStd;
+
+    @ParamKey("allow_negative")
+    @ParamName("Allow Negative")
+    @ParamDescription("Whether negative currents are passed to neurons instead of being clamped to 0.")
+    @ParamDefault("false")
+    private boolean allowNegative;
+
+    @ParamKey("seed")
+    @ParamName("Seed")
+    @ParamDescription("Numeric random seed for reproducible noise.")
+    private Long seed;
+
+    private Random random;
+
+    private TonicNoiseStrategy() {
+    }
 
     public TonicNoiseStrategy(double baseCurrent, double noiseStd, boolean allowNegative, Long seed) {
         this.baseCurrent = baseCurrent;
         this.noiseStd = noiseStd;
         this.allowNegative = allowNegative;
-        this.random = seed == null ? new Random() : new Random(seed);
+        this.seed = seed;
+        initDerived();
     }
 
-    public static TonicNoiseStrategy create(ConfigParams params) {
-        return new TonicNoiseStrategy(
-                params.getDouble("base_current", 0.0).get(),
-                params.getDouble("noise_std", 0.0).nonNegative().get(),
-                params.getBoolean("allow_negative", false).get(),
-                params.getOptionalLong("seed").get());
+    @PostConstruct
+    private void initDerived() {
+        this.random = seed == null ? new Random() : new Random(seed);
     }
 
     @Override

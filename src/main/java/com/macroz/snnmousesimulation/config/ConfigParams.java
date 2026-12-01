@@ -4,6 +4,7 @@ import com.macroz.snnmousesimulation.exception.ConfigError;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reads typed values from config params (e.g. of an input or output)
@@ -114,9 +116,53 @@ public final class ConfigParams {
         return number(name, parsed, parsed.isPresent() ? null : missing(name, 0), 0);
     }
 
+    public boolean hasErrors() {
+        return !errors.isEmpty();
+    }
+
     public Param<Boolean> getBoolean(String name, boolean defaultValue) {
         Optional<Boolean> parsed = parseBoolean(name);
-        return new Param<>(this, name, parsed.orElse(defaultValue), parsed.isPresent() ? values.get(name) : null);
+        return param(name, parsed, defaultValue);
+    }
+
+    public Param<Boolean> getOptionalBoolean(String name) {
+        Optional<Boolean> parsed = parseBoolean(name);
+        return param(name, parsed, null);
+    }
+
+    public Param<Boolean> getRequiredBoolean(String name) {
+        Optional<Boolean> parsed = parseBoolean(name);
+        return param(name, parsed, parsed.isPresent() ? null : missing(name, false));
+    }
+
+    public Param<String> getString(String name, String defaultValue) {
+        Optional<String> parsed = parseString(name);
+        return param(name, parsed, defaultValue);
+    }
+
+    public Param<String> getOptionalString(String name) {
+        Optional<String> parsed = parseString(name);
+        return param(name, parsed, null);
+    }
+
+    public Param<String> getRequiredString(String name) {
+        Optional<String> parsed = parseString(name);
+        return param(name, parsed, parsed.isPresent() ? null : missing(name, ""));
+    }
+
+    public <E extends Enum<E>> Param<E> getEnum(String name, Class<E> enumClass, E defaultValue) {
+        Optional<E> parsed = parseEnum(name, enumClass);
+        return param(name, parsed, defaultValue);
+    }
+
+    public <E extends Enum<E>> Param<E> getOptionalEnum(String name, Class<E> enumClass) {
+        Optional<E> parsed = parseEnum(name, enumClass);
+        return param(name, parsed, null);
+    }
+
+    public <E extends Enum<E>> Param<E> getRequiredEnum(String name, Class<E> enumClass) {
+        Optional<E> parsed = parseEnum(name, enumClass);
+        return param(name, parsed, parsed.isPresent() ? null : missing(name, null));
     }
 
     private Optional<Double> parseDouble(String name) {
@@ -185,6 +231,32 @@ public final class ConfigParams {
         }
         report(invalid(name, value, "must be true or false"));
         return Optional.empty();
+    }
+
+    private Optional<String> parseString(String name) {
+        ConfigValue value = lookup(name);
+        return value == null ? Optional.empty() : Optional.of(value.raw());
+    }
+
+    private <E extends Enum<E>> Optional<E> parseEnum(String name, Class<E> enumClass) {
+        ConfigValue value = lookup(name);
+        if (value == null) {
+            return Optional.empty();
+        }
+        for (E constant : enumClass.getEnumConstants()) {
+            if (constant.name().equalsIgnoreCase(value.raw())) {
+                return Optional.of(constant);
+            }
+        }
+        String allowed = Arrays.stream(enumClass.getEnumConstants())
+                .map(Enum::name)
+                .collect(Collectors.joining(", "));
+        report(invalid(name, value, "must be one of: " + allowed));
+        return Optional.empty();
+    }
+
+    private <V> Param<V> param(String name, Optional<V> parsed, V fallback) {
+        return new Param<>(this, name, parsed.orElse(fallback), parsed.isPresent() ? values.get(name) : null);
     }
 
     public void requireNoUnknownKeys() {

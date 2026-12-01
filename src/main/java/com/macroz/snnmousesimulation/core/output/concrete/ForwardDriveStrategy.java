@@ -1,23 +1,29 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.ParamRange;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
-import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
 /**
  * Maps every spike in the assigned population to forward movement.
  */
+@StrategyName("Forward Drive")
 public final class ForwardDriveStrategy implements OutputStrategy {
 
-    private final double speedPerSecond;
+    @ParamKey("speedPerSecond")
+    @ParamName("Speed Per Second")
+    @ParamDescription("Maximum forward speed in units per second.")
+    @ParamDefault("0.5")
+    @ParamRange(min = 0)
+    private double speedPerSecond;
 
-    private ForwardDriveStrategy(double speedPerSecond) {
-        this.speedPerSecond = speedPerSecond;
-    }
-
-    public static ForwardDriveStrategy create(ConfigParams params) {
-        return new ForwardDriveStrategy(params.getDouble("speedPerSecond", 0.5).nonNegative().get());
+    private ForwardDriveStrategy() {
     }
 
     @Override

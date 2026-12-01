@@ -3,6 +3,7 @@ package com.macroz.snnmousesimulation.api;
 import com.macroz.snnmousesimulation.exception.ConfigError;
 import com.macroz.snnmousesimulation.exception.InvalidConfigNameException;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
+import com.macroz.snnmousesimulation.registry.Registries;
 import com.macroz.snnmousesimulation.service.SimulationEngine;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -53,6 +54,15 @@ public class SimulationController {
     @GetMapping("/config/brains")
     public List<String> listConfigs() throws IOException {
         return simulationEngine.listConfigs();
+    }
+
+    @GetMapping("/config/strategies")
+    public StrategiesMetadataResponse getStrategiesMetadata() {
+        return new StrategiesMetadataResponse(
+                Registries.INPUTS.describeAll(),
+                Registries.OUTPUTS.describeAll(),
+                Registries.REACTIONS.describeAll()
+        );
     }
 
     @GetMapping(value = "/config/brains/{*name}", produces = "application/yaml;charset=UTF-8")

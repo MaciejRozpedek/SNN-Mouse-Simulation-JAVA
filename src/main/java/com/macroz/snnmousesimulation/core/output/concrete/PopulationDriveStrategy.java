@@ -1,24 +1,30 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
-import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
+@StrategyName("Population Drive")
 public class PopulationDriveStrategy implements OutputStrategy {
 
-    private final double speedPerSecond;
-    private final double rotationDegreesPerSecond;
+    @ParamKey("speed")
+    @ParamName("Speed")
+    @ParamDescription("Maximum speed in meters per second.")
+    @ParamDefault("0.5")
+    private double speedPerSecond;
 
-    private PopulationDriveStrategy(double speedPerSecond, double rotationDegreesPerSecond) {
-        this.speedPerSecond = speedPerSecond;
-        this.rotationDegreesPerSecond = rotationDegreesPerSecond;
-    }
+    @ParamKey("turn_rate")
+    @ParamName("Turn Rate")
+    @ParamDescription("Maximum turn rate in degrees per second.")
+    @ParamDefault("90.0")
+    private double rotationDegreesPerSecond;
 
-    public static PopulationDriveStrategy create(ConfigParams params) {
-        double speed = params.getDouble("speed", 0.5).get();
-        double rotation = params.getDouble("turn_rate", 90.0).get();
-        return new PopulationDriveStrategy(speed, rotation);
+    private PopulationDriveStrategy() {
     }
 
     @Override

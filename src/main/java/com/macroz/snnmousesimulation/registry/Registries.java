@@ -24,16 +24,16 @@ public final class Registries {
     public static final StrategyRegistry<ReactionStrategy> REACTIONS = new StrategyRegistry<>(StrategyType.REACTION);
 
     static {
-        INPUTS.register("GAUSSIAN_VISION", GaussianVisionStrategy::create);
-        INPUTS.register("TONIC_NOISE", TonicNoiseStrategy::create);
-        INPUTS.register("OU_NOISE", OrnsteinUhlenbeckNoiseStrategy::create);
+        INPUTS.register("GAUSSIAN_VISION", GaussianVisionStrategy.class);
+        INPUTS.register("TONIC_NOISE", TonicNoiseStrategy.class);
+        INPUTS.register("OU_NOISE", OrnsteinUhlenbeckNoiseStrategy.class);
 
-        OUTPUTS.register("POPULATION_DRIVE", PopulationDriveStrategy::create);
-        OUTPUTS.register("FORWARD_DRIVE", ForwardDriveStrategy::create);
-        OUTPUTS.register("TURN_LEFT", TurnLeftStrategy::create);
-        OUTPUTS.register("TURN_RIGHT", TurnRightStrategy::create);
+        OUTPUTS.register("POPULATION_DRIVE", PopulationDriveStrategy.class);
+        OUTPUTS.register("FORWARD_DRIVE", ForwardDriveStrategy.class);
+        OUTPUTS.register("TURN_LEFT", TurnLeftStrategy.class);
+        OUTPUTS.register("TURN_RIGHT", TurnRightStrategy.class);
 
-        REACTIONS.register("FOOD_REWARD", FoodRewardStrategy::create);
+        REACTIONS.register("FOOD_REWARD", FoodRewardStrategy.class);
     }
 
     private Registries() {
