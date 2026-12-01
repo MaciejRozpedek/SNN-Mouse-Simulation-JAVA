@@ -1,8 +1,14 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.ParamRange;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.config.ConfigParams;
+import jakarta.annotation.PostConstruct;
 
 import java.util.Random;
 
@@ -10,20 +16,57 @@ import java.util.Random;
  * Injects a base current with temporally correlated Ornstein-Uhlenbeck noise,
  * optionally correlated between neighboring neurons.
  */
+@StrategyName("Ornstein-Uhlenbeck Noise")
 public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
 
-    private final double baseCurrent;
-    private final double noiseStd;
-    private final double tauMs;
-    private final double neighborCorrelation;
-    private final double independentFactor;
-    private final boolean allowNegative;
-    private final Random random;
+    @ParamKey("base_current")
+    @ParamName("Base Current")
+    @ParamDescription("Mean background current.")
+    @ParamDefault("0.0")
+    private double baseCurrent;
+
+    @ParamKey("noise_std")
+    @ParamName("Noise Standard Deviation")
+    @ParamDescription("Stationary standard deviation of the noise.")
+    @ParamDefault("0.0")
+    @ParamRange(min = 0)
+    private double noiseStd;
+
+    @ParamKey("tau_ms")
+    @ParamName("Time Constant (ms)")
+    @ParamDescription("Noise time constant in milliseconds.")
+    @ParamDefault("20.0")
+    @ParamRange(min = 0, minInclusive = false)
+    private double tauMs;
+
+    @ParamKey("neighbor_correlation")
+    @ParamName("Neighbor Correlation")
+    @ParamDescription("Noise correlation between neighboring neurons.")
+    @ParamDefault("0.0")
+    @ParamRange(min = 0, max = 1, maxInclusive = false)
+    private double neighborCorrelation;
+
+    @ParamKey("allow_negative")
+    @ParamName("Allow Negative")
+    @ParamDescription("Whether negative currents passed to neurons are allowed instead of clamped to 0.")
+    @ParamDefault("false")
+    private boolean allowNegative;
+
+    @ParamKey("seed")
+    @ParamName("Seed")
+    @ParamDescription("Numeric random seed for reproducible noise.")
+    private Long seed;
+
+    private double independentFactor;
+    private Random random;
 
     private double[] deviations;
     private double[] noise;
     private double decay;
     private double noiseScale;
+
+    private OrnsteinUhlenbeckNoiseStrategy() {
+    }
 
     public OrnsteinUhlenbeckNoiseStrategy(
             double baseCurrent,
@@ -36,19 +79,15 @@ public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
         this.noiseStd = noiseStd;
         this.tauMs = tauMs;
         this.neighborCorrelation = neighborCorrelation;
-        this.independentFactor = Math.sqrt(1.0 - neighborCorrelation * neighborCorrelation);
         this.allowNegative = allowNegative;
-        this.random = seed == null ? new Random() : new Random(seed);
+        this.seed = seed;
+        initDerived();
     }
 
-    public static OrnsteinUhlenbeckNoiseStrategy create(ConfigParams params) {
-        return new OrnsteinUhlenbeckNoiseStrategy(
-                params.getDouble("base_current", 0.0).get(),
-                params.getDouble("noise_std", 0.0).nonNegative().get(),
-                params.getDouble("tau_ms", 20.0).positive().get(),
-                params.getDouble("neighbor_correlation", 0.0).check(value -> value >= 0.0 && value < 1.0, "must be in range [0, 1)").get(),
-                params.getBoolean("allow_negative", false).get(),
-                params.getOptionalLong("seed").get());
+    @PostConstruct
+    private void initDerived() {
+        this.independentFactor = Math.sqrt(1.0 - neighborCorrelation * neighborCorrelation);
+        this.random = seed == null ? new Random() : new Random(seed);
     }
 
     @Override

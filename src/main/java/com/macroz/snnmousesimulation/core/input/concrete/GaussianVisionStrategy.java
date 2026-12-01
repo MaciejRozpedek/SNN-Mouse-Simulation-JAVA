@@ -1,37 +1,60 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
-import com.macroz.snnmousesimulation.config.ConfigParams;
+import com.macroz.snnmousesimulation.config.ParamDefault;
+import com.macroz.snnmousesimulation.config.ParamDescription;
+import com.macroz.snnmousesimulation.config.ParamKey;
+import com.macroz.snnmousesimulation.config.ParamName;
+import com.macroz.snnmousesimulation.config.ParamRange;
+import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
 import com.macroz.snnmousesimulation.world.AgentView;
 import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
+import jakarta.annotation.PostConstruct;
 
+@StrategyName("Gaussian Vision")
 public class GaussianVisionStrategy implements InputStrategy {
 
-    private final double OVERLAP_FACTOR;
-    private final double MAX_CURRENT;
+    @ParamKey("fov")
+    @ParamName("Field of View")
+    @ParamDescription("Field of view in degrees.")
+    @ParamDefault("120.0")
+    @ParamRange(min = 0, minInclusive = false)
+    private double fovDegrees;
 
-    private final double fovRadians;
-    private final double maxRange;
-    private final double maxRangeSq;
-    private final double halfFov;
+    @ParamKey("range")
+    @ParamName("Range")
+    @ParamDescription("Maximum food detection distance.")
+    @ParamDefault("200.0")
+    @ParamRange(min = 0, minInclusive = false)
+    private double maxRange;
 
-    private GaussianVisionStrategy(double fovDegrees, double range, double overlap_factor, double maxCurrent) {
-        this.fovRadians = Math.toRadians(fovDegrees);
-        this.halfFov = this.fovRadians / 2.0;
-        this.maxRange = range;
-        this.maxRangeSq = range * range;
-        this.OVERLAP_FACTOR = overlap_factor;
-        this.MAX_CURRENT = maxCurrent;
+    @ParamKey("overlap_factor")
+    @ParamName("Overlap Factor")
+    @ParamDescription("Width of neighboring angular tuning curves.")
+    @ParamDefault("1.5")
+    @ParamRange(min = 0, minInclusive = false)
+    private double OVERLAP_FACTOR;
+
+    @ParamKey("max_current")
+    @ParamName("Max Current")
+    @ParamDescription("Current produced by food at zero distance.")
+    @ParamDefault("10.0")
+    private double MAX_CURRENT;
+
+    private double fovRadians;
+    private double maxRangeSq;
+    private double halfFov;
+
+    private GaussianVisionStrategy() {
     }
 
-    public static GaussianVisionStrategy create(ConfigParams params) {
-        return new GaussianVisionStrategy(
-                params.getDouble("fov", 120.0).positive().get(),
-                params.getDouble("range", 200.0).positive().get(),
-                params.getDouble("overlap_factor", 1.5).positive().get(),
-                params.getDouble("max_current", 10.0).get());
+    @PostConstruct
+    private void initDerived() {
+        this.fovRadians = Math.toRadians(fovDegrees);
+        this.halfFov = this.fovRadians / 2.0;
+        this.maxRangeSq = maxRange * maxRange;
     }
 
     @Override
