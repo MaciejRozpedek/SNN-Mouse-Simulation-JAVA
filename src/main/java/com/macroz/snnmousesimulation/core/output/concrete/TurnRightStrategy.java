@@ -1,11 +1,9 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamDefault;
-import com.macroz.snnmousesimulation.config.ParamDescription;
-import com.macroz.snnmousesimulation.config.ParamKey;
-import com.macroz.snnmousesimulation.config.ParamName;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
@@ -14,9 +12,7 @@ import com.macroz.snnmousesimulation.world.AgentEffects;
 @StrategyName("Turn Right")
 public final class TurnRightStrategy implements OutputStrategy {
 
-    @ParamKey("turn_rate")
-    @ParamName("Turn Rate")
-    @ParamDescription("Maximum right turn rate in degrees per second.")
+    @StrategyParam(key = "turn_rate", name = "Turn Rate", description = "Maximum right turn rate in degrees per second.")
     @ParamDefault("0.03")
     @ParamRange(min = 0)
     private double rotationDegreesPerSecond;

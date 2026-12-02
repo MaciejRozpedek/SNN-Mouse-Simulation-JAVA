@@ -1,11 +1,9 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamDefault;
-import com.macroz.snnmousesimulation.config.ParamDescription;
-import com.macroz.snnmousesimulation.config.ParamKey;
-import com.macroz.snnmousesimulation.config.ParamName;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
@@ -16,9 +14,7 @@ import com.macroz.snnmousesimulation.world.AgentEffects;
 @StrategyName("Forward Drive")
 public final class ForwardDriveStrategy implements OutputStrategy {
 
-    @ParamKey("speedPerSecond")
-    @ParamName("Speed Per Second")
-    @ParamDescription("Maximum forward speed in units per second.")
+    @StrategyParam(key = "speedPerSecond", name = "Speed Per Second", description = "Maximum forward speed in units per second.")
     @ParamDefault("0.5")
     @ParamRange(min = 0)
     private double speedPerSecond;

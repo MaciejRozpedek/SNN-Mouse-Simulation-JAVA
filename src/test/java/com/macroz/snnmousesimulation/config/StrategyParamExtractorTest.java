@@ -17,59 +17,48 @@ class StrategyParamExtractorTest {
     }
 
     private static class BaseStrategy {
-        @ParamKey("base_label")
-        @ParamName("Base Label")
-        @ParamDescription("Label from base class")
+        @StrategyParam(key = "base_label", name = "Base Label", description = "Label from base class")
         @ParamDefault("base")
         private String label;
     }
 
     @StrategyName("Sample Strategy")
     private static class SampleStrategy extends BaseStrategy {
-        @ParamKey("item_count")
-        @ParamName("Item Count")
-        @ParamDescription("Integer count")
+        @StrategyParam(key = "item_count", name = "Item Count", description = "Integer count")
         @ParamRange(min = 1, max = 10)
         private int count;
 
-        @ParamName("Weight")
-        @ParamDescription("Decimal weight")
+        @StrategyParam(key = "weight", name = "Weight", description = "Decimal weight")
         @ParamDefault("1.5")
         @ParamRange(min = 0, minInclusive = false)
         private double weight;
 
-        @ParamKey("enabled")
-        @ParamName("Enabled")
-        @ParamDescription("Toggle flag")
+        @StrategyParam(key = "enabled", name = "Enabled", description = "Toggle flag")
         @ParamDefault("false")
         private boolean enabled;
 
-        @ParamName("Mode")
-        @ParamDescription("Execution mode")
+        @StrategyParam(key = "mode", name = "Mode", description = "Execution mode")
         @ParamDefault("FAST")
         private SampleMode mode;
 
-        @ParamDescription("Uses Java field name for key and name")
-        private String fallbackName;
-
-        @ParamKey("no_desc")
+        @StrategyParam(key = "required_id", name = "Required Id", description = "Required boxed number")
         @ParamRequired
-        private Long noDescription;
+        private Long requiredId;
 
         @SuppressWarnings("unused")
         private double ignoredRuntimeField;
     }
 
     private static class DuplicateKeyStrategy {
-        @ParamKey("dup")
+        @StrategyParam(key = "dup", name = "Duplicate", description = "Duplicate key")
         private double first;
 
-        @ParamKey("dup")
+        @StrategyParam(key = "dup", name = "Duplicate", description = "Duplicate key")
         private double second;
     }
 
     private static class UnsupportedFieldStrategy {
-        @ParamName("Bad")
+        @StrategyParam(key = "bad", name = "Bad", description = "Unsupported type")
         private List<String> unsupported;
     }
 
@@ -86,8 +75,7 @@ class StrategyParamExtractorTest {
                 new StrategyParamInfo("enabled", "Enabled", ParamType.BOOLEAN, "Toggle flag", false, false, null, null),
                 new StrategyParamInfo("mode", "Mode", ParamType.ENUM, "Execution mode", false, "FAST",
                         List.of("FAST", "ACCURATE"), null),
-                new StrategyParamInfo("fallbackName", "fallbackName", ParamType.STRING, "Uses Java field name for key and name", false, null, null, null),
-                new StrategyParamInfo("no_desc", "no_desc", ParamType.NUMBER, "", true, null, null, null)
+                new StrategyParamInfo("required_id", "Required Id", ParamType.NUMBER, "Required boxed number", true, null, null, null)
         ), params);
         assertNull(params.getFirst().enumValues());
         assertEquals("Sample Strategy", StrategyParamExtractor.extractStrategyName("SAMPLE_TYPE", SampleStrategy.class));

@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 
 /**
  * Extracts {@link StrategyMetadata} and {@link StrategyParamInfo} from strategy classes
- * using {@link StrategyName}, {@link ParamKey}, {@link ParamName}, {@link ParamDescription},
- * {@link ParamDefault}, {@link ParamRequired}, and {@link ParamRange}.
+ * using {@link StrategyName}, {@link StrategyParam}, {@link ParamDefault}, {@link ParamRequired},
+ * and {@link ParamRange}.
  */
 public final class StrategyParamExtractor {
 
@@ -47,7 +47,7 @@ public final class StrategyParamExtractor {
 
         for (Class<?> type : hierarchy) {
             for (Field field : type.getDeclaredFields()) {
-                if (field.isSynthetic() || !isAnnotatedParam(field)) {
+                if (field.isSynthetic() || !isAnnotatedParam(strategyClass, field)) {
                     continue;
                 }
                 fields.add(extractField(strategyClass, field, seenKeys));
@@ -66,9 +66,7 @@ public final class StrategyParamExtractor {
     }
 
     private static ExtractedField extractField(Class<?> strategyClass, Field field, Set<String> seenKeys) {
-        ParamKey keyAnnotation = field.getAnnotation(ParamKey.class);
-        ParamName nameAnnotation = field.getAnnotation(ParamName.class);
-        ParamDescription descriptionAnnotation = field.getAnnotation(ParamDescription.class);
+        StrategyParam param = field.getAnnotation(StrategyParam.class);
         ParamDefault defaultAnnotation = field.getAnnotation(ParamDefault.class);
         boolean hasRequiredAnnotation = field.isAnnotationPresent(ParamRequired.class);
 
@@ -78,18 +76,12 @@ public final class StrategyParamExtractor {
                             + " cannot have both @ParamDefault and @ParamRequired.");
         }
 
-        String paramKey = (keyAnnotation != null && !keyAnnotation.value().isBlank())
-                ? keyAnnotation.value()
-                : field.getName();
+        String paramKey = param.key();
         if (!seenKeys.add(paramKey)) {
             throw new IllegalStateException(
                     "Duplicate parameter key '" + paramKey + "' in " + strategyClass.getName());
         }
 
-        String paramName = (nameAnnotation != null && !nameAnnotation.value().isBlank())
-                ? nameAnnotation.value()
-                : paramKey;
-        String description = descriptionAnnotation != null ? descriptionAnnotation.value() : "";
         boolean required = hasRequiredAnnotation
                 || (defaultAnnotation == null && field.getType().isPrimitive());
 
@@ -113,9 +105,9 @@ public final class StrategyParamExtractor {
 
         StrategyParamInfo info = new StrategyParamInfo(
                 paramKey,
-                paramName,
+                param.name(),
                 paramType,
-                description,
+                param.description(),
                 required,
                 serializedDefault,
                 enumValues,
@@ -123,13 +115,17 @@ public final class StrategyParamExtractor {
         return new ExtractedField(field, info, typedDefault);
     }
 
-    private static boolean isAnnotatedParam(Field field) {
-        return field.isAnnotationPresent(ParamKey.class)
-                || field.isAnnotationPresent(ParamName.class)
-                || field.isAnnotationPresent(ParamDescription.class)
-                || field.isAnnotationPresent(ParamDefault.class)
+    private static boolean isAnnotatedParam(Class<?> strategyClass, Field field) {
+        if (field.isAnnotationPresent(StrategyParam.class)) {
+            return true;
+        }
+        if (field.isAnnotationPresent(ParamDefault.class)
                 || field.isAnnotationPresent(ParamRequired.class)
-                || field.isAnnotationPresent(ParamRange.class);
+                || field.isAnnotationPresent(ParamRange.class)) {
+            throw new IllegalStateException(
+                    "Field " + strategyClass.getName() + "." + field.getName() + " needs @StrategyParam.");
+        }
+        return false;
     }
 
     private static ParamType resolveParamType(Class<?> strategyClass, Field field, Class<?> fieldType) {
