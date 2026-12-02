@@ -5,6 +5,7 @@ package com.macroz.snnmousesimulation.config;
  */
 public enum ParamType {
     NUMBER,
+    INTEGER,
     STRING,
     ENUM,
     BOOLEAN

@@ -116,10 +116,6 @@ public final class ConfigParams {
         return number(name, parsed, parsed.isPresent() ? null : missing(name, 0), 0);
     }
 
-    public boolean hasErrors() {
-        return !errors.isEmpty();
-    }
-
     public Param<Boolean> getBoolean(String name, boolean defaultValue) {
         Optional<Boolean> parsed = parseBoolean(name);
         return param(name, parsed, defaultValue);

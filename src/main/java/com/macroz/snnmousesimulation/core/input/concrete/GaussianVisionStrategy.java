@@ -1,6 +1,5 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamDefault;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.config.StrategyParam;
@@ -9,29 +8,24 @@ import com.macroz.snnmousesimulation.core.input.InputStrategy;
 import com.macroz.snnmousesimulation.world.AgentView;
 import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
-import jakarta.annotation.PostConstruct;
 
 @StrategyName("Gaussian Vision")
 public class GaussianVisionStrategy implements InputStrategy {
 
     @StrategyParam(key = "fov", name = "Field of View", description = "Field of view in degrees.")
-    @ParamDefault("120.0")
     @ParamRange(min = 0, minInclusive = false)
-    private double fovDegrees;
+    private double fovDegrees = 120.0;
 
     @StrategyParam(key = "range", name = "Range", description = "Maximum food detection distance.")
-    @ParamDefault("200.0")
     @ParamRange(min = 0, minInclusive = false)
-    private double maxRange;
+    private double maxRange = 200.0;
 
     @StrategyParam(key = "overlap_factor", name = "Overlap Factor", description = "Width of neighboring angular tuning curves.")
-    @ParamDefault("1.5")
     @ParamRange(min = 0, minInclusive = false)
-    private double OVERLAP_FACTOR;
+    private double OVERLAP_FACTOR = 1.5;
 
     @StrategyParam(key = "max_current", name = "Max Current", description = "Current produced by food at zero distance.")
-    @ParamDefault("10.0")
-    private double MAX_CURRENT;
+    private double MAX_CURRENT = 10.0;
 
     private double fovRadians;
     private double maxRangeSq;
@@ -40,8 +34,8 @@ public class GaussianVisionStrategy implements InputStrategy {
     private GaussianVisionStrategy() {
     }
 
-    @PostConstruct
-    private void initDerived() {
+    @Override
+    public void init(int neuronCount) {
         this.fovRadians = Math.toRadians(fovDegrees);
         this.halfFov = this.fovRadians / 2.0;
         this.maxRangeSq = maxRange * maxRange;

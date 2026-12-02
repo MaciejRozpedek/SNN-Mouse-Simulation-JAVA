@@ -1,6 +1,5 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamDefault;
 import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
@@ -11,12 +10,10 @@ import com.macroz.snnmousesimulation.world.AgentEffects;
 public class PopulationDriveStrategy implements OutputStrategy {
 
     @StrategyParam(key = "speed", name = "Speed", description = "Maximum speed in meters per second.")
-    @ParamDefault("0.5")
-    private double speedPerSecond;
+    private double speedPerSecond = 0.5;
 
     @StrategyParam(key = "turn_rate", name = "Turn Rate", description = "Maximum turn rate in degrees per second.")
-    @ParamDefault("90.0")
-    private double rotationDegreesPerSecond;
+    private double rotationDegreesPerSecond = 90.0;
 
     private PopulationDriveStrategy() {
     }

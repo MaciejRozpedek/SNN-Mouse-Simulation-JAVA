@@ -6,8 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a strategy parameter field as required when no {@link ParamDefault} is provided.
- * Primitive fields without {@link ParamDefault} are required automatically.
+ * Marks a strategy parameter field as required.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

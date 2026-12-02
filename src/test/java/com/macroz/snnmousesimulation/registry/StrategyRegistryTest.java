@@ -1,6 +1,7 @@
 package com.macroz.snnmousesimulation.registry;
 
 import com.macroz.snnmousesimulation.config.ConfigValue;
+import com.macroz.snnmousesimulation.config.ParamRequired;
 import com.macroz.snnmousesimulation.config.ParamType;
 import com.macroz.snnmousesimulation.config.StrategyMetadata;
 import com.macroz.snnmousesimulation.config.StrategyName;
@@ -26,6 +27,7 @@ class StrategyRegistryTest {
     @StrategyName("Sample Strategy")
     private static final class SampleStrategy {
         @StrategyParam(key = "sampling_rate", name = "Sampling Rate", description = "Sampling rate")
+        @ParamRequired
         private double rate;
     }
 
@@ -76,7 +78,8 @@ class StrategyRegistryTest {
                         assertFalse(param.name().contains("_"), param.name());
                         String sample = switch (param.type()) {
                             case BOOLEAN -> "false";
-                            case NUMBER -> "seed".equals(param.key()) ? "1" : "0.5";
+                            case NUMBER -> "0.5";
+                            case INTEGER -> "1";
                             case STRING -> "sample";
                             case ENUM -> param.enumValues().getFirst();
                         };

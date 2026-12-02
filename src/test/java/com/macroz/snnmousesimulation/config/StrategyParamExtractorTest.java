@@ -18,28 +18,25 @@ class StrategyParamExtractorTest {
 
     private static class BaseStrategy {
         @StrategyParam(key = "base_label", name = "Base Label", description = "Label from base class")
-        @ParamDefault("base")
-        private String label;
+        private String label = "base";
     }
 
     @StrategyName("Sample Strategy")
     private static class SampleStrategy extends BaseStrategy {
         @StrategyParam(key = "item_count", name = "Item Count", description = "Integer count")
+        @ParamRequired
         @ParamRange(min = 1, max = 10)
         private int count;
 
         @StrategyParam(key = "weight", name = "Weight", description = "Decimal weight")
-        @ParamDefault("1.5")
         @ParamRange(min = 0, minInclusive = false)
-        private double weight;
+        private double weight = 1.5;
 
         @StrategyParam(key = "enabled", name = "Enabled", description = "Toggle flag")
-        @ParamDefault("false")
-        private boolean enabled;
+        private boolean enabled = false;
 
         @StrategyParam(key = "mode", name = "Mode", description = "Execution mode")
-        @ParamDefault("FAST")
-        private SampleMode mode;
+        private SampleMode mode = SampleMode.FAST;
 
         @StrategyParam(key = "required_id", name = "Required Id", description = "Required boxed number")
         @ParamRequired
@@ -68,14 +65,14 @@ class StrategyParamExtractorTest {
 
         assertEquals(List.of(
                 new StrategyParamInfo("base_label", "Base Label", ParamType.STRING, "Label from base class", false, "base", null, null),
-                new StrategyParamInfo("item_count", "Item Count", ParamType.NUMBER, "Integer count", true, null, null,
+                new StrategyParamInfo("item_count", "Item Count", ParamType.INTEGER, "Integer count", true, null, null,
                         new ParamRangeInfo(1.0, true, 10.0, true)),
                 new StrategyParamInfo("weight", "Weight", ParamType.NUMBER, "Decimal weight", false, 1.5, null,
                         new ParamRangeInfo(0.0, false, null, null)),
                 new StrategyParamInfo("enabled", "Enabled", ParamType.BOOLEAN, "Toggle flag", false, false, null, null),
                 new StrategyParamInfo("mode", "Mode", ParamType.ENUM, "Execution mode", false, "FAST",
                         List.of("FAST", "ACCURATE"), null),
-                new StrategyParamInfo("required_id", "Required Id", ParamType.NUMBER, "Required boxed number", true, null, null, null)
+                new StrategyParamInfo("required_id", "Required Id", ParamType.INTEGER, "Required boxed number", true, null, null, null)
         ), params);
         assertNull(params.getFirst().enumValues());
         assertEquals("Sample Strategy", StrategyParamExtractor.extractStrategyName("SAMPLE_TYPE", SampleStrategy.class));

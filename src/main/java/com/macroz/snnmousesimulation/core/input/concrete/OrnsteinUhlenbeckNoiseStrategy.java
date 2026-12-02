@@ -1,12 +1,10 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamDefault;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import jakarta.annotation.PostConstruct;
 
 import java.util.Random;
 
@@ -18,27 +16,22 @@ import java.util.Random;
 public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
 
     @StrategyParam(key = "base_current", name = "Base Current", description = "Mean background current.")
-    @ParamDefault("0.0")
-    private double baseCurrent;
+    private double baseCurrent = 0.0;
 
     @StrategyParam(key = "noise_std", name = "Noise Standard Deviation", description = "Stationary standard deviation of the noise.")
-    @ParamDefault("0.0")
     @ParamRange(min = 0)
-    private double noiseStd;
+    private double noiseStd = 0.0;
 
     @StrategyParam(key = "tau_ms", name = "Time Constant (ms)", description = "Noise time constant in milliseconds.")
-    @ParamDefault("20.0")
     @ParamRange(min = 0, minInclusive = false)
-    private double tauMs;
+    private double tauMs = 20.0;
 
     @StrategyParam(key = "neighbor_correlation", name = "Neighbor Correlation", description = "Noise correlation between neighboring neurons.")
-    @ParamDefault("0.0")
     @ParamRange(min = 0, max = 1, maxInclusive = false)
-    private double neighborCorrelation;
+    private double neighborCorrelation = 0.0;
 
     @StrategyParam(key = "allow_negative", name = "Allow Negative", description = "Whether negative currents passed to neurons are allowed instead of clamped to 0.")
-    @ParamDefault("false")
-    private boolean allowNegative;
+    private boolean allowNegative = false;
 
     @StrategyParam(key = "seed", name = "Seed", description = "Numeric random seed for reproducible noise.")
     private Long seed;
@@ -54,24 +47,8 @@ public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
     private OrnsteinUhlenbeckNoiseStrategy() {
     }
 
-    public OrnsteinUhlenbeckNoiseStrategy(
-            double baseCurrent,
-            double noiseStd,
-            double tauMs,
-            double neighborCorrelation,
-            boolean allowNegative,
-            Long seed) {
-        this.baseCurrent = baseCurrent;
-        this.noiseStd = noiseStd;
-        this.tauMs = tauMs;
-        this.neighborCorrelation = neighborCorrelation;
-        this.allowNegative = allowNegative;
-        this.seed = seed;
-        initDerived();
-    }
-
-    @PostConstruct
-    private void initDerived() {
+    @Override
+    public void init(int neuronCount) {
         this.independentFactor = Math.sqrt(1.0 - neighborCorrelation * neighborCorrelation);
         this.random = seed == null ? new Random() : new Random(seed);
     }
