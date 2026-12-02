@@ -3,8 +3,8 @@ package com.macroz.snnmousesimulation.registry;
 import com.macroz.snnmousesimulation.config.ConfigValue;
 import com.macroz.snnmousesimulation.config.ParamRequired;
 import com.macroz.snnmousesimulation.config.ParamType;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyMetadata;
-import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.config.StrategyParamInfo;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
@@ -24,17 +24,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StrategyRegistryTest {
 
-    @StrategyName("Sample Strategy")
+    @StrategyInfo(name = "Sample Strategy", description = "Sample description.")
     private static final class SampleStrategy {
         @StrategyParam(key = "sampling_rate", name = "Sampling Rate", description = "Sampling rate")
         @ParamRequired
         private double rate;
     }
 
+    @StrategyInfo(name = "Needs Value", description = "Needs a value.")
+    private static final class NeedsValueStrategy {
+        @StrategyParam(key = "value", name = "Value", description = "Value.")
+        @ParamRequired
+        private double value;
+    }
+
+    @StrategyInfo(name = "No Params", description = "Has no params.")
+    private static final class NoParamsStrategy {
+    }
+
+    private static final class UnannotatedStrategy {
+    }
+
     @Test
     void reportsUnknownTypeAndMissingParamAtTheEntryPosition() {
-        StrategyRegistry<Double> registry = new StrategyRegistry<>(StrategyType.INPUT);
-        registry.register("NEEDS_VALUE", params -> params.getRequiredDouble("value").get());
+        StrategyRegistry<Object> registry = new StrategyRegistry<>(StrategyType.INPUT);
+        registry.register("NEEDS_VALUE", NeedsValueStrategy.class);
 
         var unknown = assertThrows(SnnParseException.class, () -> registry.create("OTHER", Map.of(), 7, 3));
         assertTrue(unknown.getMessage().contains("OTHER"), unknown.getMessage());
@@ -48,16 +62,18 @@ class StrategyRegistryTest {
     @Test
     void describesRegisteredStrategiesInRegistrationOrder() {
         StrategyRegistry<Object> registry = new StrategyRegistry<>(StrategyType.INPUT);
-        registry.register("WITH_PARAMS", SampleStrategy.class, params -> new SampleStrategy());
-        registry.register("NO_CLASS", params -> new Object());
+        registry.register("WITH_PARAMS", SampleStrategy.class);
+        registry.register("NO_PARAMS", NoParamsStrategy.class);
 
         Map<String, StrategyMetadata> described = registry.describeAll();
-        assertEquals(List.of("WITH_PARAMS", "NO_CLASS"), List.copyOf(described.keySet()));
+        assertEquals(List.of("WITH_PARAMS", "NO_PARAMS"), List.copyOf(described.keySet()));
         assertEquals(new StrategyMetadata(
                 "Sample Strategy",
+                "Sample description.",
                 List.of(new StrategyParamInfo("sampling_rate", "Sampling Rate", ParamType.NUMBER, "Sampling rate", true, null, null, null))
         ), described.get("WITH_PARAMS"));
-        assertEquals(new StrategyMetadata("No Class", List.of()), described.get("NO_CLASS"));
+        assertEquals(new StrategyMetadata("No Params", "Has no params.", List.of()), described.get("NO_PARAMS"));
+        assertThrows(IllegalStateException.class, () -> registry.register("UNANNOTATED", UnannotatedStrategy.class));
     }
 
     @Test

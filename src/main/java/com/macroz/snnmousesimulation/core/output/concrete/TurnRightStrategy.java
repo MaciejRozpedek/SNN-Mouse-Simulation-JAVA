@@ -1,14 +1,14 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
 /** Maps every spike in the assigned population to a negative rotation. */
-@StrategyName("Turn Right")
+@StrategyInfo(name = "Turn Right", description = "Turns the agent right in proportion to the fraction of spiking neurons.")
 public final class TurnRightStrategy implements OutputStrategy {
 
     @StrategyParam(key = "turn_rate", name = "Turn Rate", description = "Maximum right turn rate in degrees per second.")

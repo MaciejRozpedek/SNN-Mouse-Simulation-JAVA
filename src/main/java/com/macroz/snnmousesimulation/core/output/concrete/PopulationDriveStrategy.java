@@ -1,12 +1,12 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
-@StrategyName("Population Drive")
+@StrategyInfo(name = "Population Drive", description = "Moves the agent: all neurons drive the forward speed, the first half turns left and the second half turns right.")
 public class PopulationDriveStrategy implements OutputStrategy {
 
     @StrategyParam(key = "speed", name = "Speed", description = "Maximum speed in meters per second.")

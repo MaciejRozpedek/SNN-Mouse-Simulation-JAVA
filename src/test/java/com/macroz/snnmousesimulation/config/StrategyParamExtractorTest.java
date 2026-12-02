@@ -21,7 +21,7 @@ class StrategyParamExtractorTest {
         private String label = "base";
     }
 
-    @StrategyName("Sample Strategy")
+    @StrategyInfo(name = "Sample Strategy", description = "Sample description.")
     private static class SampleStrategy extends BaseStrategy {
         @StrategyParam(key = "item_count", name = "Item Count", description = "Integer count")
         @ParamRequired
@@ -75,8 +75,9 @@ class StrategyParamExtractorTest {
                 new StrategyParamInfo("required_id", "Required Id", ParamType.INTEGER, "Required boxed number", true, null, null, null)
         ), params);
         assertNull(params.getFirst().enumValues());
-        assertEquals("Sample Strategy", StrategyParamExtractor.extractStrategyName("SAMPLE_TYPE", SampleStrategy.class));
-        assertEquals("Sample Type", StrategyParamExtractor.extractStrategyName("SAMPLE_TYPE", BaseStrategy.class));
+        assertEquals("Sample Strategy", StrategyParamExtractor.extractStrategy(SampleStrategy.class).name());
+        assertEquals("Sample description.", StrategyParamExtractor.extractStrategy(SampleStrategy.class).description());
+        assertThrows(IllegalStateException.class, () -> StrategyParamExtractor.extractStrategy(BaseStrategy.class));
     }
 
     @Test

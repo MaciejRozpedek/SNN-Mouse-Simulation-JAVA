@@ -1,7 +1,7 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
@@ -10,7 +10,7 @@ import com.macroz.snnmousesimulation.world.AgentEffects;
 /**
  * Maps every spike in the assigned population to forward movement.
  */
-@StrategyName("Forward Drive")
+@StrategyInfo(name = "Forward Drive", description = "Moves the agent forward in proportion to the fraction of spiking neurons.")
 public final class ForwardDriveStrategy implements OutputStrategy {
 
     @StrategyParam(key = "speedPerSecond", name = "Speed Per Second", description = "Maximum forward speed in units per second.")
