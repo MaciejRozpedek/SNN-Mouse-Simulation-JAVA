@@ -1,12 +1,10 @@
 package com.macroz.snnmousesimulation.registry;
 
 import com.macroz.snnmousesimulation.config.ConfigValue;
-import com.macroz.snnmousesimulation.config.ParamDescription;
-import com.macroz.snnmousesimulation.config.ParamKey;
-import com.macroz.snnmousesimulation.config.ParamName;
 import com.macroz.snnmousesimulation.config.ParamType;
 import com.macroz.snnmousesimulation.config.StrategyMetadata;
 import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.config.StrategyParamInfo;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
@@ -27,9 +25,7 @@ class StrategyRegistryTest {
 
     @StrategyName("Sample Strategy")
     private static final class SampleStrategy {
-        @ParamKey("sampling_rate")
-        @ParamName("Sampling Rate")
-        @ParamDescription("Sampling rate")
+        @StrategyParam(key = "sampling_rate", name = "Sampling Rate", description = "Sampling rate")
         private double rate;
     }
 

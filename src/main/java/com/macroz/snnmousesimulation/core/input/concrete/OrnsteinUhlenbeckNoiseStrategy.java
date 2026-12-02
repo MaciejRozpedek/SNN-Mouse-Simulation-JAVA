@@ -1,11 +1,9 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamDefault;
-import com.macroz.snnmousesimulation.config.ParamDescription;
-import com.macroz.snnmousesimulation.config.ParamKey;
-import com.macroz.snnmousesimulation.config.ParamName;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
 import jakarta.annotation.PostConstruct;
@@ -19,42 +17,30 @@ import java.util.Random;
 @StrategyName("Ornstein-Uhlenbeck Noise")
 public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
 
-    @ParamKey("base_current")
-    @ParamName("Base Current")
-    @ParamDescription("Mean background current.")
+    @StrategyParam(key = "base_current", name = "Base Current", description = "Mean background current.")
     @ParamDefault("0.0")
     private double baseCurrent;
 
-    @ParamKey("noise_std")
-    @ParamName("Noise Standard Deviation")
-    @ParamDescription("Stationary standard deviation of the noise.")
+    @StrategyParam(key = "noise_std", name = "Noise Standard Deviation", description = "Stationary standard deviation of the noise.")
     @ParamDefault("0.0")
     @ParamRange(min = 0)
     private double noiseStd;
 
-    @ParamKey("tau_ms")
-    @ParamName("Time Constant (ms)")
-    @ParamDescription("Noise time constant in milliseconds.")
+    @StrategyParam(key = "tau_ms", name = "Time Constant (ms)", description = "Noise time constant in milliseconds.")
     @ParamDefault("20.0")
     @ParamRange(min = 0, minInclusive = false)
     private double tauMs;
 
-    @ParamKey("neighbor_correlation")
-    @ParamName("Neighbor Correlation")
-    @ParamDescription("Noise correlation between neighboring neurons.")
+    @StrategyParam(key = "neighbor_correlation", name = "Neighbor Correlation", description = "Noise correlation between neighboring neurons.")
     @ParamDefault("0.0")
     @ParamRange(min = 0, max = 1, maxInclusive = false)
     private double neighborCorrelation;
 
-    @ParamKey("allow_negative")
-    @ParamName("Allow Negative")
-    @ParamDescription("Whether negative currents passed to neurons are allowed instead of clamped to 0.")
+    @StrategyParam(key = "allow_negative", name = "Allow Negative", description = "Whether negative currents passed to neurons are allowed instead of clamped to 0.")
     @ParamDefault("false")
     private boolean allowNegative;
 
-    @ParamKey("seed")
-    @ParamName("Seed")
-    @ParamDescription("Numeric random seed for reproducible noise.")
+    @StrategyParam(key = "seed", name = "Seed", description = "Numeric random seed for reproducible noise.")
     private Long seed;
 
     private double independentFactor;

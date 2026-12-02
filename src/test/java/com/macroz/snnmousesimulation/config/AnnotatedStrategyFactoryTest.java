@@ -19,41 +19,34 @@ class AnnotatedStrategyFactoryTest {
     }
 
     private static class BaseStrategy {
-        @ParamKey("label")
-        @ParamName("Label")
+        @StrategyParam(key = "label", name = "Label", description = "Label.")
         @ParamDefault("default-label")
         protected String label;
     }
 
     private static final class SampleStrategy extends BaseStrategy {
-        @ParamKey("count")
-        @ParamName("Count")
+        @StrategyParam(key = "count", name = "Count", description = "Count.")
         @ParamDefault("3")
         @ParamRange(min = 1, max = 10)
         private int count;
 
-        @ParamKey("ratio")
-        @ParamName("Ratio")
+        @StrategyParam(key = "ratio", name = "Ratio", description = "Ratio.")
         @ParamDefault("0.5")
         @ParamRange(min = 0, max = 1, maxInclusive = false)
         private double ratio;
 
-        @ParamKey("enabled")
-        @ParamName("Enabled")
+        @StrategyParam(key = "enabled", name = "Enabled", description = "Enabled.")
         @ParamDefault("true")
         private boolean enabled;
 
-        @ParamKey("mode")
-        @ParamName("Mode")
+        @StrategyParam(key = "mode", name = "Mode", description = "Mode.")
         @ParamDefault("FAST")
         private Mode mode;
 
-        @ParamKey("optional_seed")
-        @ParamName("Optional Seed")
+        @StrategyParam(key = "optional_seed", name = "Optional Seed", description = "Optional Seed.")
         private Long optionalSeed;
 
-        @ParamKey("required_name")
-        @ParamName("Required Name")
+        @StrategyParam(key = "required_name", name = "Required Name", description = "Required Name.")
         @ParamRequired
         private String requiredName;
 
@@ -74,14 +67,21 @@ class AnnotatedStrategyFactoryTest {
     }
 
     private static final class InvalidDefaultStrategy {
+        @StrategyParam(key = "positive", name = "Positive", description = "Positive.")
         @ParamDefault("-1")
         @ParamRange(min = 0, minInclusive = false)
         private double positive;
     }
 
     private static final class ConflictingAnnotationsStrategy {
+        @StrategyParam(key = "value", name = "Value", description = "Value.")
         @ParamDefault("1")
         @ParamRequired
+        private int value;
+    }
+
+    private static final class MissingStrategyParam {
+        @ParamDefault("1")
         private int value;
     }
 
@@ -151,5 +151,7 @@ class AnnotatedStrategyFactoryTest {
                 () -> AnnotatedStrategyFactory.forClass(InvalidDefaultStrategy.class));
         assertThrows(IllegalStateException.class,
                 () -> AnnotatedStrategyFactory.forClass(ConflictingAnnotationsStrategy.class));
+        assertThrows(IllegalStateException.class,
+                () -> AnnotatedStrategyFactory.forClass(MissingStrategyParam.class));
     }
 }
