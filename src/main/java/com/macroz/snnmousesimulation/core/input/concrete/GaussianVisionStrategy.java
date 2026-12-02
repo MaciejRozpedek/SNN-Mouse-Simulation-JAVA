@@ -1,7 +1,7 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
@@ -9,7 +9,7 @@ import com.macroz.snnmousesimulation.world.AgentView;
 import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
 
-@StrategyName("Gaussian Vision")
+@StrategyInfo(name = "Gaussian Vision", description = "Converts visible food into angle-selective currents.")
 public class GaussianVisionStrategy implements InputStrategy {
 
     @StrategyParam(key = "fov", name = "Field of View", description = "Field of view in degrees.")

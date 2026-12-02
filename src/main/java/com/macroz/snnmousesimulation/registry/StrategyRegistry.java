@@ -3,6 +3,7 @@ package com.macroz.snnmousesimulation.registry;
 import com.macroz.snnmousesimulation.config.AnnotatedStrategyFactory;
 import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.config.ConfigValue;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyMetadata;
 import com.macroz.snnmousesimulation.config.StrategyParamExtractor;
 import com.macroz.snnmousesimulation.config.StrategyParamInfo;
@@ -32,23 +33,11 @@ public final class StrategyRegistry<T> {
         this.kind = kind;
     }
 
-    public void register(String type, Function<ConfigParams, ? extends T> factory) {
-        String normalizedType = type.toUpperCase();
-        StrategyMetadata metadata = new StrategyMetadata(
-                StrategyParamExtractor.extractStrategyName(normalizedType, null),
-                List.of());
-        entries.put(normalizedType, new Entry<>(factory, metadata));
-    }
-
     public <S extends T> void register(String type, Class<S> strategyClass) {
-        register(type, strategyClass, AnnotatedStrategyFactory.forClass(strategyClass));
-    }
-
-    public <S extends T> void register(String type, Class<S> strategyClass, Function<ConfigParams, S> factory) {
-        String normalizedType = type.toUpperCase();
-        String strategyName = StrategyParamExtractor.extractStrategyName(normalizedType, strategyClass);
+        StrategyInfo strategy = StrategyParamExtractor.extractStrategy(strategyClass);
         List<StrategyParamInfo> params = StrategyParamExtractor.extract(strategyClass);
-        entries.put(normalizedType, new Entry<>(factory, new StrategyMetadata(strategyName, params)));
+        StrategyMetadata metadata = new StrategyMetadata(strategy.name(), strategy.description(), params);
+        entries.put(type.toUpperCase(), new Entry<>(AnnotatedStrategyFactory.forClass(strategyClass), metadata));
     }
 
     public Map<String, StrategyMetadata> describeAll() {

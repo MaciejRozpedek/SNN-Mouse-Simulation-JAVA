@@ -7,13 +7,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Extracts {@link StrategyMetadata} and {@link StrategyParamInfo} from strategy classes
- * using {@link StrategyName}, {@link StrategyParam}, {@link ParamRequired}, and {@link ParamRange}.
+ * using {@link StrategyInfo}, {@link StrategyParam}, {@link ParamRequired}, and {@link ParamRange}.
  */
 public final class StrategyParamExtractor {
 
@@ -29,14 +27,13 @@ public final class StrategyParamExtractor {
                 .toList();
     }
 
-    public static String extractStrategyName(String typeKey, Class<?> strategyClass) {
-        if (strategyClass != null) {
-            StrategyName annotation = strategyClass.getAnnotation(StrategyName.class);
-            if (annotation != null && !annotation.value().isBlank()) {
-                return annotation.value();
-            }
+    public static StrategyInfo extractStrategy(Class<?> strategyClass) {
+        StrategyInfo strategy = strategyClass.getAnnotation(StrategyInfo.class);
+        if (strategy == null || strategy.name().isBlank() || strategy.description().isBlank()) {
+            throw new IllegalStateException(
+                    "Strategy class " + strategyClass.getName() + " must have @StrategyInfo with a non-blank name and description.");
         }
-        return humanizeTypeKey(typeKey);
+        return strategy;
     }
 
     static List<ExtractedField> extractFields(Class<?> strategyClass) {
@@ -83,8 +80,7 @@ public final class StrategyParamExtractor {
         String fieldName = strategyClass.getName() + "." + field.getName();
 
         if (param.key().isBlank() || param.name().isBlank() || param.description().isBlank()) {
-            throw new IllegalStateException(
-                    "Field " + fieldName + " must have a non-blank key, name and description.");
+            throw new IllegalStateException("Field " + fieldName + " must have a non-blank key, name and description.");
         }
         if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
             throw new IllegalStateException("Parameter field " + fieldName + " must not be static or final.");
@@ -92,8 +88,7 @@ public final class StrategyParamExtractor {
 
         String paramKey = param.key();
         if (!seenKeys.add(paramKey)) {
-            throw new IllegalStateException(
-                    "Duplicate parameter key '" + paramKey + "' in " + strategyClass.getName());
+            throw new IllegalStateException("Duplicate parameter key '" + paramKey + "' in " + strategyClass.getName());
         }
 
         Class<?> fieldType = field.getType();
@@ -104,15 +99,13 @@ public final class StrategyParamExtractor {
 
         ParamRangeInfo range = ParamRangeInfo.from(field.getAnnotation(ParamRange.class));
         if (range != null && paramType != ParamType.NUMBER && paramType != ParamType.INTEGER) {
-            throw new IllegalStateException(
-                    "@ParamRange is only supported on numeric fields, found on "
-                            + strategyClass.getName() + "." + field.getName());
+            throw new IllegalStateException("@ParamRange is only supported on numeric fields, found on "
+                    + strategyClass.getName() + "." + field.getName());
         }
 
         Object defaultValue = readDefault(field, prototype);
         if (required && !isZero(defaultValue)) {
-            throw new IllegalStateException(
-                    "Required parameter field " + fieldName + " must not have an initializer.");
+            throw new IllegalStateException("Required parameter field " + fieldName + " must not have an initializer.");
         }
         if (!required && defaultValue != null && range != null && !range.test((Number) defaultValue)) {
             throw new IllegalStateException(
@@ -162,9 +155,8 @@ public final class StrategyParamExtractor {
         if (fieldType == String.class) {
             return ParamType.STRING;
         }
-        throw new IllegalStateException(
-                "Unsupported parameter field type '" + fieldType.getName()
-                        + "' on " + strategyClass.getName() + "." + field.getName());
+        throw new IllegalStateException("Unsupported parameter field type '" + fieldType.getName()
+                + "' on " + strategyClass.getName() + "." + field.getName());
     }
 
     private static Object instantiatePrototype(Class<?> strategyClass) {
@@ -188,13 +180,5 @@ public final class StrategyParamExtractor {
         return value == null
                 || Boolean.FALSE.equals(value)
                 || (value instanceof Number number && number.doubleValue() == 0.0);
-    }
-
-    private static String humanizeTypeKey(String typeKey) {
-        return Arrays.stream(typeKey.split("_"))
-                .filter(part -> !part.isEmpty())
-                .map(part -> part.substring(0, 1).toUpperCase(Locale.ROOT)
-                        + part.substring(1).toLowerCase(Locale.ROOT))
-                .collect(Collectors.joining(" "));
     }
 }

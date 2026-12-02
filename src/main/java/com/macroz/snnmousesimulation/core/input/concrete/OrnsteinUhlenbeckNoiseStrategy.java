@@ -1,7 +1,7 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
@@ -12,7 +12,7 @@ import java.util.Random;
  * Injects a base current with temporally correlated Ornstein-Uhlenbeck noise,
  * optionally correlated between neighboring neurons.
  */
-@StrategyName("Ornstein-Uhlenbeck Noise")
+@StrategyInfo(name = "Ornstein-Uhlenbeck Noise", description = "Provides a base current with temporally correlated Ornstein-Uhlenbeck noise.")
 public final class OrnsteinUhlenbeckNoiseStrategy implements InputStrategy {
 
     @StrategyParam(key = "base_current", name = "Base Current", description = "Mean background current.")

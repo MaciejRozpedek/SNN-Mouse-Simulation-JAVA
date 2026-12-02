@@ -1,14 +1,14 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 
 
 /** Maps every spike in the assigned population to a positive rotation. */
-@StrategyName("Turn Left")
+@StrategyInfo(name = "Turn Left", description = "Turns the agent left in proportion to the fraction of spiking neurons.")
 public final class TurnLeftStrategy implements OutputStrategy {
 
     @StrategyParam(key = "turn_rate", name = "Turn Rate", description = "Maximum left turn rate in degrees per second.")

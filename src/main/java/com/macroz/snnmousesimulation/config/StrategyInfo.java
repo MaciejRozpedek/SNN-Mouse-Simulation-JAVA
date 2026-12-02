@@ -5,11 +5,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Declares the human-readable UI display name for a strategy class.
- */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-public @interface StrategyName {
-    String value();
+public @interface StrategyInfo {
+    String name();
+
+    String description();
 }

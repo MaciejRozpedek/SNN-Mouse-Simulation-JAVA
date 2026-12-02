@@ -1,7 +1,7 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyName;
+import com.macroz.snnmousesimulation.config.StrategyInfo;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
@@ -11,7 +11,7 @@ import java.util.Random;
 /**
  * Injects a constant background current with independent Gaussian noise.
  */
-@StrategyName("Tonic Noise")
+@StrategyInfo(name = "Tonic Noise", description = "Provides a constant background current with independent Gaussian noise for each neuron.")
 public final class TonicNoiseStrategy implements InputStrategy {
 
     @StrategyParam(key = "base_current", name = "Base Current", description = "Mean background current.")
