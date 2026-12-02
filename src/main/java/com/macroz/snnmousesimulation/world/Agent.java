@@ -7,12 +7,15 @@ import com.macroz.snnmousesimulation.core.SnnEngine;
 import com.macroz.snnmousesimulation.core.SnnNetworkData;
 import com.macroz.snnmousesimulation.core.input.InputConfig;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
+import com.macroz.snnmousesimulation.core.input.InputStrategy;
 import com.macroz.snnmousesimulation.core.input.InputSystem;
 import com.macroz.snnmousesimulation.core.output.OutputConfig;
+import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.core.output.OutputSystem;
 import com.macroz.snnmousesimulation.core.reaction.ReactionConfig;
 import com.macroz.snnmousesimulation.core.reaction.ReactionStrategy;
 import com.macroz.snnmousesimulation.exception.ConfigErrorCollector;
+import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.registry.Registries;
 
 import lombok.Getter;
@@ -54,20 +57,38 @@ public class Agent implements AgentEffects {
         ConfigErrorCollector errors = new ConfigErrorCollector();
 
         for (InputConfig config : data.inputConfigs()) {
-            errors.collect(() -> inputSystem.addInput(config.targetNeuronIndices(),
-                    Registries.INPUTS.create(config.sensorType(), config.params(), config.line(), config.column())));
+            errors.collect(() -> {
+                InputStrategy input = Registries.INPUTS.create(config.sensorType(), config.params(), config.line(), config.column());
+                initAt(config.line(), config.column(), () -> input.init(config.targetNeuronIndices().length));
+                inputSystem.addInput(config.targetNeuronIndices(), input);
+            });
         }
 
         for (OutputConfig config : data.outputConfigs()) {
-            errors.collect(() -> outputSystem.addOutput(config.sourceNeuronIndices(),
-                    Registries.OUTPUTS.create(config.outputType(), config.params(), config.line(), config.column())));
+            errors.collect(() -> {
+                OutputStrategy output = Registries.OUTPUTS.create(config.outputType(), config.params(), config.line(), config.column());
+                initAt(config.line(), config.column(), () -> output.init(config.sourceNeuronIndices().length));
+                outputSystem.addOutput(config.sourceNeuronIndices(), output);
+            });
         }
 
         for (ReactionConfig config : data.reactionConfigs()) {
-            errors.collect(() -> reactions.add(Registries.REACTIONS.create(config.reactionType(), config.params(), config.line(), config.column())));
+            errors.collect(() -> {
+                ReactionStrategy reaction = Registries.REACTIONS.create(config.reactionType(), config.params(), config.line(), config.column());
+                initAt(config.line(), config.column(), reaction::init);
+                reactions.add(reaction);
+            });
         }
 
         errors.throwIfAny();
+    }
+
+    private static void initAt(int line, int column, Runnable init) {
+        try {
+            init.run();
+        } catch (IllegalArgumentException e) {
+            throw new SnnParseException(e.getMessage(), line, column);
+        }
     }
 
     public void update(InputFrame frame) {

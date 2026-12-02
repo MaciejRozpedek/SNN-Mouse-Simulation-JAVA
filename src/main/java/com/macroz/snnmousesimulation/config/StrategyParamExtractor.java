@@ -1,24 +1,23 @@
 package com.macroz.snnmousesimulation.config;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Extracts {@link StrategyMetadata} and {@link StrategyParamInfo} from strategy classes
- * using {@link StrategyName}, {@link StrategyParam}, {@link ParamDefault}, {@link ParamRequired},
- * and {@link ParamRange}.
+ * using {@link StrategyName}, {@link StrategyParam}, {@link ParamRequired}, and {@link ParamRange}.
  */
 public final class StrategyParamExtractor {
 
-    record ExtractedField(Field field, StrategyParamInfo info, Object typedDefault) {
+    record ExtractedField(Field field, StrategyParamInfo info) {
     }
 
     private StrategyParamExtractor() {
@@ -42,16 +41,25 @@ public final class StrategyParamExtractor {
 
     static List<ExtractedField> extractFields(Class<?> strategyClass) {
         List<Class<?>> hierarchy = hierarchyTopDown(strategyClass);
-        List<ExtractedField> fields = new ArrayList<>();
-        Set<String> seenKeys = new HashSet<>();
+        List<Field> paramFields = new ArrayList<>();
 
         for (Class<?> type : hierarchy) {
             for (Field field : type.getDeclaredFields()) {
                 if (field.isSynthetic() || !isAnnotatedParam(strategyClass, field)) {
                     continue;
                 }
-                fields.add(extractField(strategyClass, field, seenKeys));
+                paramFields.add(field);
             }
+        }
+        if (paramFields.isEmpty()) {
+            return List.of();
+        }
+
+        Object prototype = instantiatePrototype(strategyClass);
+        List<ExtractedField> fields = new ArrayList<>();
+        Set<String> seenKeys = new HashSet<>();
+        for (Field field : paramFields) {
+            fields.add(extractField(strategyClass, field, seenKeys, prototype));
         }
         return List.copyOf(fields);
     }
@@ -65,15 +73,21 @@ public final class StrategyParamExtractor {
         return hierarchy;
     }
 
-    private static ExtractedField extractField(Class<?> strategyClass, Field field, Set<String> seenKeys) {
+    private static ExtractedField extractField(
+            Class<?> strategyClass,
+            Field field,
+            Set<String> seenKeys,
+            Object prototype) {
         StrategyParam param = field.getAnnotation(StrategyParam.class);
-        ParamDefault defaultAnnotation = field.getAnnotation(ParamDefault.class);
-        boolean hasRequiredAnnotation = field.isAnnotationPresent(ParamRequired.class);
+        boolean required = field.isAnnotationPresent(ParamRequired.class);
+        String fieldName = strategyClass.getName() + "." + field.getName();
 
-        if (defaultAnnotation != null && hasRequiredAnnotation) {
+        if (param.key().isBlank() || param.name().isBlank() || param.description().isBlank()) {
             throw new IllegalStateException(
-                    "Field " + strategyClass.getName() + "." + field.getName()
-                            + " cannot have both @ParamDefault and @ParamRequired.");
+                    "Field " + fieldName + " must have a non-blank key, name and description.");
+        }
+        if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+            throw new IllegalStateException("Parameter field " + fieldName + " must not be static or final.");
         }
 
         String paramKey = param.key();
@@ -82,9 +96,6 @@ public final class StrategyParamExtractor {
                     "Duplicate parameter key '" + paramKey + "' in " + strategyClass.getName());
         }
 
-        boolean required = hasRequiredAnnotation
-                || (defaultAnnotation == null && field.getType().isPrimitive());
-
         Class<?> fieldType = field.getType();
         ParamType paramType = resolveParamType(strategyClass, field, fieldType);
         List<String> enumValues = paramType == ParamType.ENUM
@@ -92,16 +103,23 @@ public final class StrategyParamExtractor {
                 : null;
 
         ParamRangeInfo range = ParamRangeInfo.from(field.getAnnotation(ParamRange.class));
-        if (range != null && paramType != ParamType.NUMBER) {
+        if (range != null && paramType != ParamType.NUMBER && paramType != ParamType.INTEGER) {
             throw new IllegalStateException(
                     "@ParamRange is only supported on numeric fields, found on "
                             + strategyClass.getName() + "." + field.getName());
         }
 
-        Object typedDefault = defaultAnnotation == null
-                ? null
-                : parseDefault(strategyClass, field, paramKey, defaultAnnotation.value(), range);
-        Object serializedDefault = typedDefault instanceof Enum<?> enumValue ? enumValue.name() : typedDefault;
+        Object defaultValue = readDefault(field, prototype);
+        if (required && !isZero(defaultValue)) {
+            throw new IllegalStateException(
+                    "Required parameter field " + fieldName + " must not have an initializer.");
+        }
+        if (!required && defaultValue != null && range != null && !range.test((Number) defaultValue)) {
+            throw new IllegalStateException(
+                    "Default value of " + fieldName + " " + range.requirementMessage() + ", got " + defaultValue + ".");
+        }
+        Object serializedDefault = required ? null
+                : defaultValue instanceof Enum<?> enumValue ? enumValue.name() : defaultValue;
 
         StrategyParamInfo info = new StrategyParamInfo(
                 paramKey,
@@ -112,16 +130,14 @@ public final class StrategyParamExtractor {
                 serializedDefault,
                 enumValues,
                 range);
-        return new ExtractedField(field, info, typedDefault);
+        return new ExtractedField(field, info);
     }
 
     private static boolean isAnnotatedParam(Class<?> strategyClass, Field field) {
         if (field.isAnnotationPresent(StrategyParam.class)) {
             return true;
         }
-        if (field.isAnnotationPresent(ParamDefault.class)
-                || field.isAnnotationPresent(ParamRequired.class)
-                || field.isAnnotationPresent(ParamRange.class)) {
+        if (field.isAnnotationPresent(ParamRequired.class) || field.isAnnotationPresent(ParamRange.class)) {
             throw new IllegalStateException(
                     "Field " + strategyClass.getName() + "." + field.getName() + " needs @StrategyParam.");
         }
@@ -132,13 +148,18 @@ public final class StrategyParamExtractor {
         if (fieldType.isEnum()) {
             return ParamType.ENUM;
         }
-        if (isNumberType(fieldType)) {
+        if (fieldType == double.class || fieldType == Double.class
+                || fieldType == float.class || fieldType == Float.class) {
             return ParamType.NUMBER;
+        }
+        if (fieldType == int.class || fieldType == Integer.class
+                || fieldType == long.class || fieldType == Long.class) {
+            return ParamType.INTEGER;
         }
         if (fieldType == boolean.class || fieldType == Boolean.class) {
             return ParamType.BOOLEAN;
         }
-        if (fieldType == String.class || CharSequence.class.isAssignableFrom(fieldType)) {
+        if (fieldType == String.class) {
             return ParamType.STRING;
         }
         throw new IllegalStateException(
@@ -146,32 +167,27 @@ public final class StrategyParamExtractor {
                         + "' on " + strategyClass.getName() + "." + field.getName());
     }
 
-    private static Object parseDefault(
-            Class<?> strategyClass,
-            Field field,
-            String key,
-            String rawDefault,
-            ParamRangeInfo range) {
-        boolean quoted = field.getType() == String.class;
-        ConfigParams probe = new ConfigParams(Map.of(key, new ConfigValue(rawDefault, quoted, 0, 0)));
+    private static Object instantiatePrototype(Class<?> strategyClass) {
         try {
-            return AnnotatedStrategyFactory.readFieldValue(probe, field, key, false, null, range);
-        } catch (RuntimeException e) {
-            throw new IllegalStateException(
-                    "Invalid @ParamDefault(\"" + rawDefault + "\") on "
-                            + strategyClass.getName() + "." + field.getName() + ": " + e.getMessage(),
-                    e);
+            return AnnotatedStrategyFactory.findNoArgConstructor(strategyClass).newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to instantiate " + strategyClass.getName(), e);
         }
     }
 
-    private static boolean isNumberType(Class<?> fieldType) {
-        return fieldType == byte.class
-                || fieldType == short.class
-                || fieldType == int.class
-                || fieldType == long.class
-                || fieldType == float.class
-                || fieldType == double.class
-                || Number.class.isAssignableFrom(fieldType);
+    private static Object readDefault(Field field, Object prototype) {
+        try {
+            field.setAccessible(true);
+            return field.get(prototype);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot read parameter field " + field.getName(), e);
+        }
+    }
+
+    private static boolean isZero(Object value) {
+        return value == null
+                || Boolean.FALSE.equals(value)
+                || (value instanceof Number number && number.doubleValue() == 0.0);
     }
 
     private static String humanizeTypeKey(String typeKey) {

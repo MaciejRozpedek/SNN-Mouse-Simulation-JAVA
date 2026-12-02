@@ -1,7 +1,6 @@
 package com.macroz.snnmousesimulation.config;
 
 import com.macroz.snnmousesimulation.exception.SnnParseException;
-import jakarta.annotation.PostConstruct;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -20,28 +19,23 @@ class AnnotatedStrategyFactoryTest {
 
     private static class BaseStrategy {
         @StrategyParam(key = "label", name = "Label", description = "Label.")
-        @ParamDefault("default-label")
-        protected String label;
+        protected String label = "default-label";
     }
 
     private static final class SampleStrategy extends BaseStrategy {
         @StrategyParam(key = "count", name = "Count", description = "Count.")
-        @ParamDefault("3")
         @ParamRange(min = 1, max = 10)
-        private int count;
+        private int count = 3;
 
         @StrategyParam(key = "ratio", name = "Ratio", description = "Ratio.")
-        @ParamDefault("0.5")
         @ParamRange(min = 0, max = 1, maxInclusive = false)
-        private double ratio;
+        private double ratio = 0.5;
 
         @StrategyParam(key = "enabled", name = "Enabled", description = "Enabled.")
-        @ParamDefault("true")
-        private boolean enabled;
+        private boolean enabled = true;
 
         @StrategyParam(key = "mode", name = "Mode", description = "Mode.")
-        @ParamDefault("FAST")
-        private Mode mode;
+        private Mode mode = Mode.FAST;
 
         @StrategyParam(key = "optional_seed", name = "Optional Seed", description = "Optional Seed.")
         private Long optionalSeed;
@@ -50,14 +44,7 @@ class AnnotatedStrategyFactoryTest {
         @ParamRequired
         private String requiredName;
 
-        private String derived;
-
         private SampleStrategy() {
-        }
-
-        @PostConstruct
-        private void init() {
-            this.derived = label + ":" + requiredName + ":" + count;
         }
     }
 
@@ -68,25 +55,38 @@ class AnnotatedStrategyFactoryTest {
 
     private static final class InvalidDefaultStrategy {
         @StrategyParam(key = "positive", name = "Positive", description = "Positive.")
-        @ParamDefault("-1")
         @ParamRange(min = 0, minInclusive = false)
-        private double positive;
+        private double positive = -1;
     }
 
     private static final class ConflictingAnnotationsStrategy {
         @StrategyParam(key = "value", name = "Value", description = "Value.")
-        @ParamDefault("1")
+        @ParamRequired
+        private int value = 1;
+    }
+
+    private static final class MissingStrategyParam {
         @ParamRequired
         private int value;
     }
 
-    private static final class MissingStrategyParam {
-        @ParamDefault("1")
-        private int value;
+    private static final class StaticParamStrategy {
+        @StrategyParam(key = "value", name = "Value", description = "Value.")
+        private static double value;
+    }
+
+    private static final class FinalParamStrategy {
+        @StrategyParam(key = "value", name = "Value", description = "Value.")
+        private final double value = 1;
+    }
+
+    private static final class BlankKeyStrategy {
+        @StrategyParam(key = " ", name = "Value", description = "Value.")
+        private double value;
     }
 
     @Test
-    void instantiatesUsingDefaultsRequiredFieldsAndPostConstruct() {
+    void instantiatesUsingDefaultsAndRequiredFields() {
         var factory = AnnotatedStrategyFactory.forClass(SampleStrategy.class);
 
         SampleStrategy created = ConfigParams.of(Map.of("required_name", "mouse")).build(factory);
@@ -98,7 +98,6 @@ class AnnotatedStrategyFactoryTest {
         assertEquals(Mode.FAST, created.mode);
         assertNull(created.optionalSeed);
         assertEquals("mouse", created.requiredName);
-        assertEquals("default-label:mouse:3", created.derived);
     }
 
     @Test
@@ -121,7 +120,6 @@ class AnnotatedStrategyFactoryTest {
         assertEquals(false, created.enabled);
         assertEquals(Mode.ACCURATE, created.mode);
         assertEquals(42L, created.optionalSeed);
-        assertEquals("custom:rat:7", created.derived);
     }
 
     @Test
@@ -153,5 +151,11 @@ class AnnotatedStrategyFactoryTest {
                 () -> AnnotatedStrategyFactory.forClass(ConflictingAnnotationsStrategy.class));
         assertThrows(IllegalStateException.class,
                 () -> AnnotatedStrategyFactory.forClass(MissingStrategyParam.class));
+        assertThrows(IllegalStateException.class,
+                () -> AnnotatedStrategyFactory.forClass(StaticParamStrategy.class));
+        assertThrows(IllegalStateException.class,
+                () -> AnnotatedStrategyFactory.forClass(FinalParamStrategy.class));
+        assertThrows(IllegalStateException.class,
+                () -> AnnotatedStrategyFactory.forClass(BlankKeyStrategy.class));
     }
 }

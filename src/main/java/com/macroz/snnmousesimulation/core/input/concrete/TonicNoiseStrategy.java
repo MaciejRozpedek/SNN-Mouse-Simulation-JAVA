@@ -1,12 +1,10 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamDefault;
 import com.macroz.snnmousesimulation.config.ParamRange;
 import com.macroz.snnmousesimulation.config.StrategyName;
 import com.macroz.snnmousesimulation.config.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import jakarta.annotation.PostConstruct;
 
 import java.util.Random;
 
@@ -17,17 +15,14 @@ import java.util.Random;
 public final class TonicNoiseStrategy implements InputStrategy {
 
     @StrategyParam(key = "base_current", name = "Base Current", description = "Mean background current.")
-    @ParamDefault("0.0")
-    private double baseCurrent;
+    private double baseCurrent = 0.0;
 
     @StrategyParam(key = "noise_std", name = "Noise Standard Deviation", description = "Gaussian standard deviation.")
-    @ParamDefault("0.0")
     @ParamRange(min = 0)
-    private double noiseStd;
+    private double noiseStd = 0.0;
 
     @StrategyParam(key = "allow_negative", name = "Allow Negative", description = "Whether negative currents are passed to neurons instead of being clamped to 0.")
-    @ParamDefault("false")
-    private boolean allowNegative;
+    private boolean allowNegative = false;
 
     @StrategyParam(key = "seed", name = "Seed", description = "Numeric random seed for reproducible noise.")
     private Long seed;
@@ -37,16 +32,8 @@ public final class TonicNoiseStrategy implements InputStrategy {
     private TonicNoiseStrategy() {
     }
 
-    public TonicNoiseStrategy(double baseCurrent, double noiseStd, boolean allowNegative, Long seed) {
-        this.baseCurrent = baseCurrent;
-        this.noiseStd = noiseStd;
-        this.allowNegative = allowNegative;
-        this.seed = seed;
-        initDerived();
-    }
-
-    @PostConstruct
-    private void initDerived() {
+    @Override
+    public void init(int neuronCount) {
         this.random = seed == null ? new Random() : new Random(seed);
     }
 
