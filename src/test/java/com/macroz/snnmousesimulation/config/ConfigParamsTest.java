@@ -1,7 +1,5 @@
-package com.macroz.snnmousesimulation.utility;
+package com.macroz.snnmousesimulation.config;
 
-import com.macroz.snnmousesimulation.config.ConfigParams;
-import com.macroz.snnmousesimulation.config.ConfigValue;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,7 @@
-package com.macroz.snnmousesimulation.config;
+package com.macroz.snnmousesimulation.config.metadata;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.macroz.snnmousesimulation.config.annotation.ParamRange;
 
 /**
  * Numeric bounds metadata for a strategy parameter.
@@ -13,7 +14,7 @@ public record ParamRangeInfo(
         Boolean maxInclusive
 ) {
 
-    static ParamRangeInfo from(ParamRange annotation) {
+    public static ParamRangeInfo from(ParamRange annotation) {
         if (annotation == null) {
             return null;
         }

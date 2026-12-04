@@ -1,4 +1,4 @@
-package com.macroz.snnmousesimulation.config;
+package com.macroz.snnmousesimulation.config.metadata;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 

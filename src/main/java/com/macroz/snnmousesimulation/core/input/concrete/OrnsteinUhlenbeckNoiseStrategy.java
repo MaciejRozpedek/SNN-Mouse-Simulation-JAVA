@@ -1,8 +1,8 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyInfo;
-import com.macroz.snnmousesimulation.config.StrategyParam;
+import com.macroz.snnmousesimulation.config.annotation.ParamRange;
+import com.macroz.snnmousesimulation.config.annotation.StrategyInfo;
+import com.macroz.snnmousesimulation.config.annotation.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
 

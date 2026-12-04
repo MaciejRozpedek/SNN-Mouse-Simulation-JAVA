@@ -2,6 +2,11 @@ package com.macroz.snnmousesimulation.world;
 
 import com.macroz.snnmousesimulation.core.SnnNetworkData;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
+import com.macroz.snnmousesimulation.world.event.AgentEvent;
+import com.macroz.snnmousesimulation.world.event.BoundaryHit;
+import com.macroz.snnmousesimulation.world.event.FoodEaten;
+import com.macroz.snnmousesimulation.world.view.AgentView;
+import com.macroz.snnmousesimulation.world.view.WorldView;
 
 import lombok.Getter;
 

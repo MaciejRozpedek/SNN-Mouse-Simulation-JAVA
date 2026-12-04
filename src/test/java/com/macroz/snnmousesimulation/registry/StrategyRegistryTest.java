@@ -1,12 +1,12 @@
 package com.macroz.snnmousesimulation.registry;
 
 import com.macroz.snnmousesimulation.config.ConfigValue;
-import com.macroz.snnmousesimulation.config.ParamRequired;
-import com.macroz.snnmousesimulation.config.ParamType;
-import com.macroz.snnmousesimulation.config.StrategyInfo;
-import com.macroz.snnmousesimulation.config.StrategyMetadata;
-import com.macroz.snnmousesimulation.config.StrategyParam;
-import com.macroz.snnmousesimulation.config.StrategyParamInfo;
+import com.macroz.snnmousesimulation.config.annotation.ParamRequired;
+import com.macroz.snnmousesimulation.config.annotation.StrategyInfo;
+import com.macroz.snnmousesimulation.config.annotation.StrategyParam;
+import com.macroz.snnmousesimulation.config.metadata.ParamType;
+import com.macroz.snnmousesimulation.config.metadata.StrategyMetadata;
+import com.macroz.snnmousesimulation.config.metadata.StrategyParamInfo;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import org.junit.jupiter.api.Test;

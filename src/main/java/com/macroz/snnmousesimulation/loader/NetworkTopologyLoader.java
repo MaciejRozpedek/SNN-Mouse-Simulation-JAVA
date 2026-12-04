@@ -12,7 +12,6 @@ import com.macroz.snnmousesimulation.loader.structure.GroupInfo;
 import com.macroz.snnmousesimulation.loader.structure.NeuronInfo;
 import com.macroz.snnmousesimulation.config.ConfigParams;
 import com.macroz.snnmousesimulation.config.ConfigValue;
-import com.macroz.snnmousesimulation.utility.WeightGenerator;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.MarkedYAMLException;

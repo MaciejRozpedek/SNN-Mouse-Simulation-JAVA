@@ -1,4 +1,10 @@
-package com.macroz.snnmousesimulation.config;
+package com.macroz.snnmousesimulation.config.binding;
+
+import com.macroz.snnmousesimulation.config.ConfigParams;
+import com.macroz.snnmousesimulation.config.NumberParam;
+import com.macroz.snnmousesimulation.config.Param;
+import com.macroz.snnmousesimulation.config.metadata.ParamRangeInfo;
+import com.macroz.snnmousesimulation.config.metadata.StrategyParamInfo;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;

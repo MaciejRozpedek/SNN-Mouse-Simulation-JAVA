@@ -1,4 +1,4 @@
-package com.macroz.snnmousesimulation.config;
+package com.macroz.snnmousesimulation.config.metadata;
 
 /**
  * YAML value categories exposed by strategy parameter metadata.

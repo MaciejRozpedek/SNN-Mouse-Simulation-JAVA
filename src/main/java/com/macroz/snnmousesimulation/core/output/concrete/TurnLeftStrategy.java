@@ -1,8 +1,8 @@
 package com.macroz.snnmousesimulation.core.output.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamRange;
-import com.macroz.snnmousesimulation.config.StrategyInfo;
-import com.macroz.snnmousesimulation.config.StrategyParam;
+import com.macroz.snnmousesimulation.config.annotation.ParamRange;
+import com.macroz.snnmousesimulation.config.annotation.StrategyInfo;
+import com.macroz.snnmousesimulation.config.annotation.StrategyParam;
 import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
 

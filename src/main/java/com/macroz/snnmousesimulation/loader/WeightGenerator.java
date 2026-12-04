@@ -1,4 +1,4 @@
-package com.macroz.snnmousesimulation.utility;
+package com.macroz.snnmousesimulation.loader;
 
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 

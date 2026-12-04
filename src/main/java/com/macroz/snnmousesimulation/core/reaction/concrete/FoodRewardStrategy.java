@@ -1,13 +1,13 @@
 package com.macroz.snnmousesimulation.core.reaction.concrete;
 
-import com.macroz.snnmousesimulation.config.ParamRequired;
-import com.macroz.snnmousesimulation.config.StrategyInfo;
-import com.macroz.snnmousesimulation.config.StrategyParam;
+import com.macroz.snnmousesimulation.config.annotation.ParamRequired;
+import com.macroz.snnmousesimulation.config.annotation.StrategyInfo;
+import com.macroz.snnmousesimulation.config.annotation.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.reaction.ReactionStrategy;
 import com.macroz.snnmousesimulation.world.AgentEffects;
-import com.macroz.snnmousesimulation.world.AgentEvent;
-import com.macroz.snnmousesimulation.world.FoodEaten;
+import com.macroz.snnmousesimulation.world.event.AgentEvent;
+import com.macroz.snnmousesimulation.world.event.FoodEaten;
 
 @StrategyInfo(name = "Food Reward", description = "Releases a fixed amount of dopamine every time the agent eats food.")
 public class FoodRewardStrategy implements ReactionStrategy {

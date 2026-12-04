@@ -1,8 +1,8 @@
 package com.macroz.snnmousesimulation.core.input;
 
-import com.macroz.snnmousesimulation.world.AgentEvent;
-import com.macroz.snnmousesimulation.world.AgentView;
-import com.macroz.snnmousesimulation.world.WorldView;
+import com.macroz.snnmousesimulation.world.event.AgentEvent;
+import com.macroz.snnmousesimulation.world.view.AgentView;
+import com.macroz.snnmousesimulation.world.view.WorldView;
 
 import java.util.List;
 import java.util.Objects;

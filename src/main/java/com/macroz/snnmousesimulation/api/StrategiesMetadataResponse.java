@@ -1,6 +1,6 @@
 package com.macroz.snnmousesimulation.api;
 
-import com.macroz.snnmousesimulation.config.StrategyMetadata;
+import com.macroz.snnmousesimulation.config.metadata.StrategyMetadata;
 
 import java.util.Map;
 
