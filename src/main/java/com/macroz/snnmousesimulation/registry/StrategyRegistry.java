@@ -34,10 +34,14 @@ public final class StrategyRegistry<T> {
     }
 
     public <S extends T> void register(String type, Class<S> strategyClass) {
+        String normalizedType = type.toUpperCase();
+        if (entries.containsKey(normalizedType)) {
+            throw new IllegalStateException(kind + " type " + normalizedType + " is already registered.");
+        }
         StrategyInfo strategy = StrategyParamExtractor.extractStrategy(strategyClass);
         List<StrategyParamInfo> params = StrategyParamExtractor.extract(strategyClass);
         StrategyMetadata metadata = new StrategyMetadata(strategy.name(), strategy.description(), params);
-        entries.put(type.toUpperCase(), new Entry<>(AnnotatedStrategyFactory.forClass(strategyClass), metadata));
+        entries.put(normalizedType, new Entry<>(AnnotatedStrategyFactory.forClass(strategyClass), metadata));
     }
 
     public Map<String, StrategyMetadata> describeAll() {

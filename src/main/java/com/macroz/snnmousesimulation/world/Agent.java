@@ -2,6 +2,7 @@ package com.macroz.snnmousesimulation.world;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.macroz.snnmousesimulation.api.SnnDiagnosticState;
+import com.macroz.snnmousesimulation.config.ConfigValue;
 import com.macroz.snnmousesimulation.core.SnnDiagnosticTracker;
 import com.macroz.snnmousesimulation.core.SnnEngine;
 import com.macroz.snnmousesimulation.core.SnnNetworkData;
@@ -14,6 +15,8 @@ import com.macroz.snnmousesimulation.core.output.OutputStrategy;
 import com.macroz.snnmousesimulation.core.output.OutputSystem;
 import com.macroz.snnmousesimulation.core.reaction.ReactionConfig;
 import com.macroz.snnmousesimulation.core.reaction.ReactionStrategy;
+import com.macroz.snnmousesimulation.exception.AgentConfigurationException;
+import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 import com.macroz.snnmousesimulation.exception.ConfigErrorCollector;
 import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.registry.Registries;
@@ -23,6 +26,7 @@ import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 public class Agent implements AgentEffects {
@@ -59,7 +63,8 @@ public class Agent implements AgentEffects {
         for (InputConfig config : data.inputConfigs()) {
             errors.collect(() -> {
                 InputStrategy input = Registries.INPUTS.create(config.sensorType(), config.params(), config.line(), config.column());
-                initAt(config.line(), config.column(), () -> input.init(config.targetNeuronIndices().length));
+                initAt(StrategyType.INPUT, config.sensorType(), config.params(), config.line(), config.column(),
+                        () -> input.init(config.targetNeuronIndices().length));
                 inputSystem.addInput(config.targetNeuronIndices(), input);
             });
         }
@@ -67,7 +72,8 @@ public class Agent implements AgentEffects {
         for (OutputConfig config : data.outputConfigs()) {
             errors.collect(() -> {
                 OutputStrategy output = Registries.OUTPUTS.create(config.outputType(), config.params(), config.line(), config.column());
-                initAt(config.line(), config.column(), () -> output.init(config.sourceNeuronIndices().length));
+                initAt(StrategyType.OUTPUT, config.outputType(), config.params(), config.line(), config.column(),
+                        () -> output.init(config.sourceNeuronIndices().length));
                 outputSystem.addOutput(config.sourceNeuronIndices(), output);
             });
         }
@@ -75,7 +81,8 @@ public class Agent implements AgentEffects {
         for (ReactionConfig config : data.reactionConfigs()) {
             errors.collect(() -> {
                 ReactionStrategy reaction = Registries.REACTIONS.create(config.reactionType(), config.params(), config.line(), config.column());
-                initAt(config.line(), config.column(), reaction::init);
+                initAt(StrategyType.REACTION, config.reactionType(), config.params(), config.line(), config.column(),
+                        reaction::init);
                 reactions.add(reaction);
             });
         }
@@ -83,11 +90,13 @@ public class Agent implements AgentEffects {
         errors.throwIfAny();
     }
 
-    private static void initAt(int line, int column, Runnable init) {
+    private static void initAt(StrategyType kind, String type, Map<String, ConfigValue> params, int line, int column, Runnable init) {
         try {
             init.run();
         } catch (IllegalArgumentException e) {
             throw new SnnParseException(e.getMessage(), line, column);
+        } catch (RuntimeException e) {
+            throw new AgentConfigurationException(kind, type, params, e);
         }
     }
 

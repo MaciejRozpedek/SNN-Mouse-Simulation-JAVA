@@ -74,6 +74,10 @@ class StrategyRegistryTest {
         ), described.get("WITH_PARAMS"));
         assertEquals(new StrategyMetadata("No Params", "Has no params.", List.of()), described.get("NO_PARAMS"));
         assertThrows(IllegalStateException.class, () -> registry.register("UNANNOTATED", UnannotatedStrategy.class));
+
+        var duplicate = assertThrows(IllegalStateException.class, () -> registry.register("with_params", NoParamsStrategy.class));
+        assertTrue(duplicate.getMessage().contains("WITH_PARAMS"), duplicate.getMessage());
+        assertEquals("Sample Strategy", registry.describeAll().get("WITH_PARAMS").name());
     }
 
     @Test
