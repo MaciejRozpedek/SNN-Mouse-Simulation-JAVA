@@ -86,7 +86,7 @@ class StrategyRegistryTest {
                 List.copyOf(Registries.INPUTS.describeAll().keySet()));
         assertEquals(List.of("POPULATION_DRIVE", "FORWARD_DRIVE", "TURN_LEFT", "TURN_RIGHT"),
                 List.copyOf(Registries.OUTPUTS.describeAll().keySet()));
-        assertEquals(List.of("FOOD_REWARD"),
+        assertEquals(List.of("DOPAMINE_ON_EAT", "DOPAMINE_ON_ENTER"),
                 List.copyOf(Registries.REACTIONS.describeAll().keySet()));
 
         Stream.of(Registries.INPUTS, Registries.OUTPUTS, Registries.REACTIONS)
@@ -109,11 +109,14 @@ class StrategyRegistryTest {
                 }));
 
         // Optional strategies instantiate cleanly with defaults, while required params are still enforced.
-        Registries.INPUTS.describeAll().keySet()
-                .forEach(type -> assertDoesNotThrow(() -> Registries.INPUTS.create(type, Map.of(), 1, 1)));
-        Registries.OUTPUTS.describeAll().keySet()
-                .forEach(type -> assertDoesNotThrow(() -> Registries.OUTPUTS.create(type, Map.of(), 1, 1)));
-        assertThrows(SnnParseException.class, () -> Registries.REACTIONS.create("FOOD_REWARD", Map.of(), 1, 1));
+        Stream.of(Registries.INPUTS, Registries.OUTPUTS)
+                .forEach(registry -> registry.describeAll().forEach((type, metadata) -> {
+                    if (metadata.params().stream().noneMatch(StrategyParamInfo::required)) {
+                        assertDoesNotThrow(() -> registry.create(type, Map.of(), 1, 1));
+                    }
+                }));
+        assertThrows(SnnParseException.class, () -> Registries.INPUTS.create("GAUSSIAN_VISION", Map.of(), 1, 1));
+        assertThrows(SnnParseException.class, () -> Registries.REACTIONS.create("DOPAMINE_ON_EAT", Map.of(), 1, 1));
         assertThrows(SnnParseException.class, () -> Registries.INPUTS.create(
                 "GAUSSIAN_VISION", Map.of("fov", new ConfigValue("-1", false, 1, 1)), 1, 1));
         assertThrows(SnnParseException.class, () -> Registries.INPUTS.create(

@@ -1,22 +1,24 @@
 package com.macroz.snnmousesimulation.core.input.concrete;
 
 import com.macroz.snnmousesimulation.config.annotation.ParamRange;
+import com.macroz.snnmousesimulation.config.annotation.ParamRequired;
 import com.macroz.snnmousesimulation.config.annotation.StrategyInfo;
 import com.macroz.snnmousesimulation.config.annotation.StrategyParam;
 import com.macroz.snnmousesimulation.core.input.InputFrame;
 import com.macroz.snnmousesimulation.core.input.InputStrategy;
-import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
+import com.macroz.snnmousesimulation.world.ObjectKind;
+import com.macroz.snnmousesimulation.world.WorldObject;
 import com.macroz.snnmousesimulation.world.view.AgentView;
 
-@StrategyInfo(name = "Gaussian Vision", description = "Converts visible food into angle-selective currents.")
+@StrategyInfo(name = "Gaussian Vision", description = "Converts visible objects of one kind into angle-selective currents.")
 public class GaussianVisionStrategy implements InputStrategy {
 
     @StrategyParam(key = "fov", name = "Field of View", description = "Field of view in degrees.")
     @ParamRange(min = 0, minInclusive = false)
     private double fovDegrees = 120.0;
 
-    @StrategyParam(key = "range", name = "Range", description = "Maximum food detection distance.")
+    @StrategyParam(key = "range", name = "Range", description = "Maximum object detection distance.")
     @ParamRange(min = 0, minInclusive = false)
     private double maxRange = 200.0;
 
@@ -24,8 +26,12 @@ public class GaussianVisionStrategy implements InputStrategy {
     @ParamRange(min = 0, minInclusive = false)
     private double OVERLAP_FACTOR = 1.5;
 
-    @StrategyParam(key = "max_current", name = "Max Current", description = "Current produced by food at zero distance.")
+    @StrategyParam(key = "max_current", name = "Max Current", description = "Current produced by an object at zero distance.")
     private double MAX_CURRENT = 10.0;
+
+    @StrategyParam(key = "object", name = "Object", description = "Kind of objects this vision sees.")
+    @ParamRequired
+    private ObjectKind objectKind;
 
     private double fovRadians;
     private double maxRangeSq;
@@ -52,9 +58,9 @@ public class GaussianVisionStrategy implements InputStrategy {
         double sigma = (fovRadians / targetNeuronCount) * OVERLAP_FACTOR;
         double sigmaSq2 = 2 * sigma * sigma;
 
-        for (Food food : frame.world().food()) {
-            double dx = geometry.dx(agent.x(), food.x());
-            double dy = geometry.dy(agent.y(), food.y());
+        for (WorldObject object : frame.world().objects(objectKind)) {
+            double dx = geometry.dx(agent.x(), object.x());
+            double dy = geometry.dy(agent.y(), object.y());
             double distSq = dx * dx + dy * dy;
 
             if (distSq > maxRangeSq) continue;

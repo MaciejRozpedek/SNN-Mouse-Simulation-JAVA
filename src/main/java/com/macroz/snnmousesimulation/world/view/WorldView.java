@@ -1,31 +1,29 @@
 package com.macroz.snnmousesimulation.world.view;
 
-import com.macroz.snnmousesimulation.world.Food;
 import com.macroz.snnmousesimulation.world.Geometry;
+import com.macroz.snnmousesimulation.world.ObjectKind;
 import com.macroz.snnmousesimulation.world.World;
+import com.macroz.snnmousesimulation.world.WorldObject;
 
-import java.util.Collections;
 import java.util.List;
 
 public final class WorldView {
 
-    private final Geometry geometry;
-    private final List<Food> food;
+    private final World world;
 
-    private WorldView(Geometry geometry, List<Food> food) {
-        this.geometry = geometry;
-        this.food = Collections.unmodifiableList(food);
+    private WorldView(World world) {
+        this.world = world;
     }
 
     public static WorldView from(World world) {
-        return new WorldView(world.getGeometry(), world.getFood());
+        return new WorldView(world);
     }
 
     public Geometry geometry() {
-        return geometry;
+        return world.getGeometry();
     }
 
-    public List<Food> food() {
-        return food;
+    public List<WorldObject> objects(ObjectKind kind) {
+        return world.getObjects(kind);
     }
 }

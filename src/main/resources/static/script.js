@@ -12,11 +12,21 @@
  */
 
 /**
+ * @typedef {Object} ObjectState
+ * @property {'FOOD' | 'POISON' | 'CONTAINER'} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} radius
+ * @property {boolean} visible
+ */
+
+/**
  * @typedef {Object} SimulationState
  * @property {number} worldWidth
  * @property {number} worldHeight
  * @property {AgentState} agent
  * @property {FoodState[]} food
+ * @property {ObjectState[]} objects
  * @property {number} simulationTimeMs
  * @property {SnnDiagnosticState} snnDiagnostics
  */
@@ -49,6 +59,7 @@ const reloadBtn = document.getElementById('reloadBtn');
 const toggleNetBtn = document.getElementById('toggleNetBtn');
 const elMouseX = document.getElementById('mouseX');
 const elMouseY = document.getElementById('mouseY');
+const OBJECT_COLORS = { FOOD: '#00ff41', POISON: '#ff3b5c', CONTAINER: '#f59e0b' };
 const elFoodCount = document.getElementById('foodCount');
 const elSimTime = document.getElementById('simTime');
 const elDopamine = document.getElementById('dopamineVal');
@@ -215,11 +226,20 @@ function render(world) {
         ctx.strokeRect(0, 0, world.worldWidth, world.worldHeight);
     }
 
-    // Draw Food
-    if (world.food) {
-        world.food.forEach(f => {
-            drawEntity(f.x, f.y, 10, '#22c55e');
+    if (world.objects) {
+        world.objects.forEach(o => {
+            ctx.globalAlpha = o.visible ? 1 : 0.3;
+            if (o.kind === 'CONTAINER') {
+                ctx.beginPath();
+                ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = OBJECT_COLORS.CONTAINER;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            } else {
+                drawEntity(o.x, o.y, 6, OBJECT_COLORS[o.kind]);
+            }
         });
+        ctx.globalAlpha = 1;
     }
 
     // Draw Agent
@@ -326,11 +346,11 @@ function drawAgent(x, y, angle) {
 function drawEntity(x, y, radius, color) {
     ctx.save();
     ctx.shadowBlur = 10;
-    ctx.shadowColor = '#00ff41';
+    ctx.shadowColor = color;
     
     ctx.beginPath();
-    ctx.arc(x, y, 6, 0, Math.PI * 2); // Slightly smaller but glowing
-    ctx.fillStyle = '#00ff41';
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.restore();
 }

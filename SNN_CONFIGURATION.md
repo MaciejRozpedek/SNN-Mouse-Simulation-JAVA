@@ -226,7 +226,7 @@ reactions:
 ### Properties
 
 *   `name` (`<string>`): A unique name for the reaction.
-*   `reaction_type` (`<string>`): The reaction type (e.g. "FOOD_REWARD").
+*   `reaction_type` (`<string>`): The reaction type (e.g. "DOPAMINE_ON_EAT").
 *   `params`: A map of reaction-specific parameters.
 
 Concrete reaction types and their parameters are documented in

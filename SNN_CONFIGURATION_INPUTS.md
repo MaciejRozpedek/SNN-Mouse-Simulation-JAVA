@@ -12,10 +12,10 @@ documented in [`SNN_CONFIGURATION.md`](SNN_CONFIGURATION.md).
 
 ## `GAUSSIAN_VISION`
 
-Converts visible food into angle-selective currents. Neurons are ordered by
-their preferred angle across the configured field of view. Current decreases
-with distance and angular distance from a neuron's preferred direction. Signals
-from multiple visible food items are added together.
+Converts visible objects of one kind into angle-selective currents. Neurons are
+ordered by their preferred angle across the configured field of view. Current
+decreases with distance and angular distance from a neuron's preferred
+direction. Signals from multiple visible objects are added together.
 
 ```yaml
 - name: VisionFront
@@ -27,15 +27,18 @@ from multiple visible food items are added together.
     range: 200
     overlap_factor: 1.5
     max_current: 10.0
+    object: food
 ```
 
 Parameters:
 
 - `fov` - field of view in degrees; default `120`, must be positive.
-- `range` - maximum food detection distance; default `200`, must be positive.
+- `range` - maximum object detection distance; default `200`, must be positive.
 - `overlap_factor` - width of neighboring angular tuning curves; default `1.5`,
   must be positive.
-- `max_current` - current produced by food at zero distance; default `10`.
+- `max_current` - current produced by an object at zero distance; default `10`.
+- `object` - kind of objects to see: `food`, `poison` or `container`; required.
+  Food in a container is visible only from inside the container.
 
 ## `TONIC_NOISE`
 

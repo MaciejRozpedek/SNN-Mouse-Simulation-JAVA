@@ -10,7 +10,8 @@ import com.macroz.snnmousesimulation.core.output.concrete.PopulationDriveStrateg
 import com.macroz.snnmousesimulation.core.output.concrete.TurnLeftStrategy;
 import com.macroz.snnmousesimulation.core.output.concrete.TurnRightStrategy;
 import com.macroz.snnmousesimulation.core.reaction.ReactionStrategy;
-import com.macroz.snnmousesimulation.core.reaction.concrete.FoodRewardStrategy;
+import com.macroz.snnmousesimulation.core.reaction.concrete.DopamineOnEatStrategy;
+import com.macroz.snnmousesimulation.core.reaction.concrete.DopamineOnEnterStrategy;
 import com.macroz.snnmousesimulation.exception.AgentConfigurationException.StrategyType;
 
 /**
@@ -33,7 +34,8 @@ public final class Registries {
         OUTPUTS.register("TURN_LEFT", TurnLeftStrategy.class);
         OUTPUTS.register("TURN_RIGHT", TurnRightStrategy.class);
 
-        REACTIONS.register("FOOD_REWARD", FoodRewardStrategy.class);
+        REACTIONS.register("DOPAMINE_ON_EAT", DopamineOnEatStrategy.class);
+        REACTIONS.register("DOPAMINE_ON_ENTER", DopamineOnEnterStrategy.class);
     }
 
     private Registries() {

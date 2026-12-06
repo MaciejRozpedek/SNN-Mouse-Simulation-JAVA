@@ -3,6 +3,14 @@ world:
   height: 800
   type: torus
 
-food:
-  count: 100
-  eat_radius: 30
+objects:
+  container:
+    count: 10
+    radius: 60
+    food_chance: 0.5
+  food:
+    count: 100
+    radius: 30
+  poison:
+    count: 30
+    radius: 30

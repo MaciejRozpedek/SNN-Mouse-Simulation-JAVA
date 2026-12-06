@@ -56,9 +56,11 @@ class SimulationControllerTest {
                 .andExpect(jsonPath("$.outputs.FORWARD_DRIVE.params[0].key").value("speedPerSecond"))
                 .andExpect(jsonPath("$.outputs.TURN_LEFT.name").value("Turn Left"))
                 .andExpect(jsonPath("$.outputs.TURN_RIGHT.name").value("Turn Right"))
-                .andExpect(jsonPath("$.reactions.FOOD_REWARD.name").value("Food Reward"))
-                .andExpect(jsonPath("$.reactions.FOOD_REWARD.params[0].key").value("amount"))
-                .andExpect(jsonPath("$.reactions.FOOD_REWARD.params[0].required").value(true))
-                .andExpect(jsonPath("$.reactions.FOOD_REWARD.params[0].defaultValue").doesNotExist());
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.name").value("Dopamine On Eat"))
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.params[0].key").value("object"))
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.params[0].type").value("ENUM"))
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.params[1].key").value("amount"))
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.params[1].required").value(true))
+                .andExpect(jsonPath("$.reactions.DOPAMINE_ON_EAT.params[1].defaultValue").doesNotExist());
     }
 }

@@ -78,6 +78,17 @@ inputs:
       range: 500
       overlap_factor: 1.5
       max_current: 10.0
+      object: food
+  - name: PoisonVision
+    input_type: GAUSSIAN_VISION
+    target_group: Cortex.Layer1
+    target_type: FS
+    params:
+      fov: 120
+      range: 500
+      overlap_factor: 1.5
+      max_current: 10.0
+      object: poison
 
 # -----------------------------------------------------------------------------
 # 5. Output Definitions
@@ -98,8 +109,9 @@ outputs:
 # Defines what happens to the agent itself, bypassing the network.
 reactions:
   - name: FoodReward
-    reaction_type: FOOD_REWARD
+    reaction_type: DOPAMINE_ON_EAT
     params:
+      object: food
       amount: 5.0
 
 # -----------------------------------------------------------------------------

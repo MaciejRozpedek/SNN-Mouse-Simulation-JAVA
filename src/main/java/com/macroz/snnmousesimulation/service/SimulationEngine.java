@@ -3,14 +3,17 @@ package com.macroz.snnmousesimulation.service;
 import com.macroz.snnmousesimulation.api.SimulationState;
 import com.macroz.snnmousesimulation.loader.ScenarioProvider;
 import com.macroz.snnmousesimulation.loader.SnnConfigProvider;
+import com.macroz.snnmousesimulation.world.ObjectKind;
 import com.macroz.snnmousesimulation.world.World;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 @Service
 public class SimulationEngine {
@@ -215,18 +218,25 @@ public class SimulationEngine {
 
     private SimulationState getSimulationState() {
         var agent = world.getAgent();
-        var foodList = world.getFood();
+        var objects = Arrays.stream(ObjectKind.values()).flatMap(kind -> world.getObjects(kind).stream()).toList();
+        var hiddenFood = world.getHiddenFood();
 
         var agentState = new SimulationState.AgentState(
                 agent.getX(), agent.getY(), agent.getAngle()
         );
 
-        var foodStates = foodList.stream()
+        var foodStates = objects.stream()
+                .filter(o -> o.kind() == ObjectKind.FOOD)
                 .map(f -> new SimulationState.FoodState(f.x(), f.y()))
                 .toList();
 
+        var objectStates = Stream.concat(
+                objects.stream().map(o -> new SimulationState.ObjectState(o.kind(), o.x(), o.y(), world.radius(o.kind()), true)),
+                hiddenFood.stream().map(o -> new SimulationState.ObjectState(o.kind(), o.x(), o.y(), world.radius(o.kind()), false))
+        ).toList();
+
         var geometry = world.getGeometry();
         return new SimulationState(world.getSimulationTimeMs(), geometry.width(), geometry.height(), agentState,
-                foodStates, agent.getSnnDiagnostics());
+                foodStates, objectStates, agent.getSnnDiagnostics());
     }
 }
