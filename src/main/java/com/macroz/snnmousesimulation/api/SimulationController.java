@@ -1,19 +1,13 @@
 package com.macroz.snnmousesimulation.api;
 
-import com.macroz.snnmousesimulation.exception.ConfigError;
-import com.macroz.snnmousesimulation.exception.InvalidConfigNameException;
-import com.macroz.snnmousesimulation.exception.SnnParseException;
 import com.macroz.snnmousesimulation.registry.Registries;
 import com.macroz.snnmousesimulation.service.SimulationEngine;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.NoSuchFileException;
 import java.util.List;
 
 @RestController
@@ -78,28 +72,6 @@ public class SimulationController {
     @PutMapping("/config/brains/{*name}")
     public void updateConfig(@PathVariable String name, @RequestBody String yaml) throws IOException {
         simulationEngine.saveConfig(configName(name), yaml, true);
-    }
-
-    @ExceptionHandler(FileAlreadyExistsException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public void configAlreadyExists() {
-    }
-
-    @ExceptionHandler(InvalidConfigNameException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public String invalidConfigName(InvalidConfigNameException e) {
-        return e.getMessage();
-    }
-
-    @ExceptionHandler(SnnParseException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public List<ConfigError> invalidConfig(SnnParseException e) {
-        return e.getErrors();
-    }
-
-    @ExceptionHandler(NoSuchFileException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public void configNotFound() {
     }
 
     private static String configName(String urlPath) {

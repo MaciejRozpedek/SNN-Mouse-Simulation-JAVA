@@ -154,6 +154,11 @@ class NetworkTopologyLoaderParamsTest {
         String duplicate = NETWORK + "inputs: []\n";
         var d = assertThrows(SnnParseException.class, () -> load(duplicate));
         assertErrorAt(duplicate, d.getErrors().getFirst(), "inputs: []");
+
+        String plasticity = NETWORK.replace("  dopamine:", "  stpd: {}\n  dopamine:");
+        var p = assertThrows(SnnParseException.class, () -> load(plasticity));
+        assertEquals(1, p.getErrors().size(), p.getMessage());
+        assertErrorAt(plasticity, p.getErrors().getFirst(), "stpd");
     }
 
     @Test

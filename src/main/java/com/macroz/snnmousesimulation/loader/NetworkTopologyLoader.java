@@ -266,6 +266,7 @@ public class NetworkTopologyLoader {
             throw new SnnParseException("section 'plasticity' must be a map.", node.getStartMark());
         }
 
+        errors.collect(() -> requireOnlyKeys(node, List.of("stdp", "dopamine")));
         PlasticityParams.Stdp stdp = errors.collect(() -> loadStdp(node));
         PlasticityParams.Dopamine dopamine = errors.collect(() -> loadDopamine(node));
 
