@@ -28,16 +28,17 @@ public class World {
     private List<AgentEvent> pendingAgentEvents = List.of();
     private final List<AgentEvent> currentTickEvents = new ArrayList<>();
 
-    private final Random random = new Random();
+    private final Random random;
+    private final double eatRadius;
 
-    private static final double EAT_RADIUS = 30.0;
-
-    public World(Geometry geometry, int numberOfFood, SnnNetworkData snnNetworkData) {
-        this.geometry = geometry;
+    public World(Scenario scenario, SnnNetworkData snnNetworkData) {
+        this.geometry = scenario.geometry();
+        this.random = scenario.seed() != null ? new Random(scenario.seed()) : new Random();
+        this.eatRadius = scenario.eatRadius();
         this.food = new ArrayList<>();
         this.worldView = WorldView.from(this);
         this.agent = new Agent(geometry.width() / 2, geometry.height() / 2, snnNetworkData);
-        initializeFood(numberOfFood);
+        initializeFood(scenario.foodCount());
     }
 
     public void update(double deltaTime) {
@@ -61,7 +62,7 @@ public class World {
 
         List<Food> collidedFoods = new ArrayList<>();
         for (Food f : food) {
-            if (geometry.distanceSquared(f.x(), f.y(), agent.getX(), agent.getY()) < EAT_RADIUS * EAT_RADIUS) {
+            if (geometry.distanceSquared(f.x(), f.y(), agent.getX(), agent.getY()) < eatRadius * eatRadius) {
                 collidedFoods.add(f);
             }
         }
@@ -91,7 +92,7 @@ public class World {
         do {
             x = random.nextDouble(0, geometry.width());
             y = random.nextDouble(0, geometry.height());
-        } while (geometry.distanceSquared(x, y, agent.getX(), agent.getY()) < EAT_RADIUS * EAT_RADIUS);
+        } while (geometry.distanceSquared(x, y, agent.getX(), agent.getY()) < eatRadius * eatRadius);
         food.add(new Food(x, y));
     }
 

@@ -1,8 +1,8 @@
 package com.macroz.snnmousesimulation.service;
 
 import com.macroz.snnmousesimulation.api.SimulationState;
+import com.macroz.snnmousesimulation.loader.ScenarioProvider;
 import com.macroz.snnmousesimulation.loader.SnnConfigProvider;
-import com.macroz.snnmousesimulation.world.Geometry;
 import com.macroz.snnmousesimulation.world.World;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
@@ -15,10 +15,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Service
 public class SimulationEngine {
     private final SnnConfigProvider snnConfigProvider;
+    private final ScenarioProvider scenarioProvider;
     private static final double TICK_RATE_MS = 1;
     private static final int SSE_BROADCAST_FPS = 60;
     private static final long SSE_BROADCAST_INTERVAL_NS = 1_000_000_000L / SSE_BROADCAST_FPS;
-    private static final Geometry GEOMETRY = new Geometry(1000, 800, Geometry.Type.TORUS);
 
     private volatile double speedMultiplier = 1.0;
     private volatile boolean running = false;
@@ -29,9 +29,10 @@ public class SimulationEngine {
     private World world;
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 
-    public SimulationEngine(SnnConfigProvider snnConfigProvider) {
+    public SimulationEngine(SnnConfigProvider snnConfigProvider, ScenarioProvider scenarioProvider) {
         this.snnConfigProvider = snnConfigProvider;
-        this.world = new World(GEOMETRY, 100, snnConfigProvider.loadConfig());
+        this.scenarioProvider = scenarioProvider;
+        this.world = new World(scenarioProvider.load(), snnConfigProvider.loadConfig());
     }
 
     public void setSpeedMultiplier(double multiplier) {
@@ -60,7 +61,7 @@ public class SimulationEngine {
     public synchronized void reloadSimulation() {
         stopSimulationLocked();
         synchronized (worldLock) {
-            this.world = new World(GEOMETRY, 100, snnConfigProvider.loadConfig());
+            this.world = new World(scenarioProvider.load(), snnConfigProvider.loadConfig());
         }
     }
 
@@ -73,7 +74,7 @@ public class SimulationEngine {
     }
 
     public synchronized void saveConfig(String name, String yaml, boolean overwrite) throws IOException {
-        World newWorld = new World(GEOMETRY, 100, snnConfigProvider.parse(yaml));
+        World newWorld = new World(scenarioProvider.load(), snnConfigProvider.parse(yaml));
         snnConfigProvider.save(name, yaml, overwrite);
         stopSimulationLocked();
         synchronized (worldLock) {
@@ -162,11 +163,11 @@ public class SimulationEngine {
 
     public synchronized SseEmitter subscribe() {
         SseEmitter emitter = new SseEmitter(0L); // No timeout
-        
+
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> emitters.remove(emitter));
         emitter.onError(e -> emitters.remove(emitter));
-        
+
         if (!running) {
             emitter.complete();
             return emitter;
@@ -224,6 +225,8 @@ public class SimulationEngine {
                 .map(f -> new SimulationState.FoodState(f.x(), f.y()))
                 .toList();
 
-        return new SimulationState(world.getSimulationTimeMs(), agentState, foodStates, agent.getSnnDiagnostics());
+        var geometry = world.getGeometry();
+        return new SimulationState(world.getSimulationTimeMs(), geometry.width(), geometry.height(), agentState,
+                foodStates, agent.getSnnDiagnostics());
     }
 }

@@ -13,6 +13,8 @@
 
 /**
  * @typedef {Object} SimulationState
+ * @property {number} worldWidth
+ * @property {number} worldHeight
  * @property {AgentState} agent
  * @property {FoodState[]} food
  * @property {number} simulationTimeMs
@@ -202,7 +204,16 @@ function renderLoop(frameTime = performance.now()) {
  * @param {SimulationState} world
  */
 function render(world) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const scale = Math.min(canvas.width / world.worldWidth, canvas.height / world.worldHeight);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (world.worldWidth !== canvas.width || world.worldHeight !== canvas.height) {
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1 / scale;
+        ctx.strokeRect(0, 0, world.worldWidth, world.worldHeight);
+    }
 
     // Draw Food
     if (world.food) {
