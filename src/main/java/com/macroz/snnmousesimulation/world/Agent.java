@@ -30,10 +30,13 @@ import java.util.Map;
 
 @Getter
 public class Agent implements AgentEffects {
+    @Getter
     @Setter
     private double x;
+    @Getter
     @Setter
     private double y;
+    @Getter
     @Setter
     private double angle;
     // SNN instance
