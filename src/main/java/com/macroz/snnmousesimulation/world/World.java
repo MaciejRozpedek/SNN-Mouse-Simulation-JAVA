@@ -37,6 +37,7 @@ public class World {
 
     private final Random random;
     private final Map<ObjectKind, ObjectSettings> settings = new EnumMap<>(ObjectKind.class);
+    private final Map<ObjectKind, Integer> eatenCounts = new EnumMap<>(ObjectKind.class);
     private final List<Container> containers = new ArrayList<>();
 
     private static final class Container {
@@ -56,6 +57,8 @@ public class World {
         for (ObjectKind kind : ObjectKind.values()) {
             objects.put(kind, new ArrayList<>());
         }
+        eatenCounts.put(ObjectKind.FOOD, 0);
+        eatenCounts.put(ObjectKind.POISON, 0);
         this.worldView = WorldView.from(this);
         this.agent = new Agent(geometry.width() / 2, geometry.height() / 2, snnNetworkData);
         for (ObjectSettings objectSettings : scenario.objects()) {
@@ -99,6 +102,10 @@ public class World {
         return Collections.unmodifiableList(objects.get(kind));
     }
 
+    public Map<ObjectKind, Integer> getEatenCounts() {
+        return Collections.unmodifiableMap(new EnumMap<>(eatenCounts));
+    }
+
     public List<WorldObject> getHiddenFood() {
         return containers.stream()
                 .filter(container -> !container.entered && container.food != null)
@@ -116,6 +123,7 @@ public class World {
             }
             it.remove();
             currentTickEvents.add(new ObjectEaten(timestampMs, kind));
+            eatenCounts.merge(kind, 1, Integer::sum);
             Container container = containerWithFood(object);
             if (container != null) {
                 container.food = null;

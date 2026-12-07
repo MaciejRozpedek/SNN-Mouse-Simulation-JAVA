@@ -119,8 +119,15 @@ public class SnnEngine {
             // u' = a(bv - u)
             int typeId = neuronToTypeId[i];
             p = neuronParamTypes.get(typeId);
+
+            v[i] += 0.5 * dt * (0.04 * v[i] * v[i] + 5 * v[i] + 140 - u[i] + I[i]);
+            if (v[i] > 30.0) v[i] = 30.0;
+
+            v[i] += 0.5 * dt * (0.04 * v[i] * v[i] + 5 * v[i] + 140 - u[i] + I[i]);
+            if (v[i] > 30.0) v[i] = 30.0;
+
+            v[i] += spikeI[i];
             u[i] += dt * (p.a() * (p.b() * v[i] - u[i]));
-            v[i] += dt * (0.04 * v[i] * v[i] + 5 * v[i] + 140 - u[i] + I[i]) + spikeI[i];
         }
 
         // 2. Handle Spikes and Reset
@@ -173,43 +180,26 @@ public class SnnEngine {
     }
 
     private void updateWeightsAndTraces(double dt) {
-        double decayTrace = Math.exp(-dt / tauEligibility);
+      double decayTrace = Math.exp(-dt / tauEligibility);
 
-        double dopamineSignal = dopamineLevel - dopamineBaseline;
+      for (int i = 0; i < totalNeuronCount; i++) {
+        double[] traces = eligibilityTraces[i];
+        double[] weights = synapticWeights[i];
 
-        boolean isDopamineActive = Math.abs(dopamineSignal) > 1e-6;
+        for (int k = 0; k < weights.length; k++) {
+          traces[k] *= decayTrace;
 
-        for (int i = 0; i < totalNeuronCount; i++) {
-            double[] traces = eligibilityTraces[i];
-            if (isDopamineActive) {
-                double[] weights = synapticWeights[i];
-                for (int k = 0; k < weights.length; k++) {
+          double weightChange = 6.0 * traces[k] * dopamineLevel * dt;
 
-                    if (weights[k] < 0) {
-                        traces[k] *= decayTrace;
-                        continue;
-                    }
-
-                    double weightChange = traces[k] * dopamineSignal * dt;
-                    if (weightChange != 0) {
-                        weights[k] += weightChange;
-                        if (weights[k] > maxWeight) weights[k] = maxWeight;
-                        if (weights[k] < 0) weights[k] = 0;
-                    }
-                    traces[k] *= decayTrace;
-                }
-            } else {
-                for (int k = 0; k < traces.length; k++) {
-                    traces[k] *= decayTrace;
-                }
-            }
+          if (weightChange != 0) {
+            weights[k] += weightChange;
+            if (weights[k] > maxWeight) weights[k] = maxWeight;
+            else if (weights[k] < 0) weights[k] = 0;
+          }
         }
+      }
 
-        double alphaBase = 1.0 - Math.exp(-dt / tauDopamineBaseline);
-        dopamineBaseline += (dopamineLevel - dopamineBaseline) * alphaBase;
-
-        double decayDopamine = Math.exp(-dt / tauDopamine);
-        dopamineLevel *= decayDopamine;
+      dopamineLevel += (dopamineBaseline - dopamineLevel) * (dt / tauDopamine);
     }
 
     private void applySTDP(List<Integer> firedIndices) {
@@ -220,23 +210,25 @@ public class SnnEngine {
             for (int i = 0; i < sources.length; i++) {
                 int preNeuron = sources[i];
                 int k = sourceIndices[i];
-                double deltaW = aPlus * presynapticTrace[preNeuron];
-                eligibilityTraces[preNeuron][k] += deltaW;
+                if (presynapticTrace[preNeuron] > 0.0) {
+                    eligibilityTraces[preNeuron][k] += aPlus * presynapticTrace[preNeuron];
+                }
             }
 
             // LTD
             int[] targets = synapticTargets[firedNeuron];
             for (int k = 0; k < targets.length; k++) {
                 int postNeuron = targets[k];
-                double deltaW = -aMinus * postsynapticTrace[postNeuron];
-                eligibilityTraces[firedNeuron][k] += deltaW;
+                if (postsynapticTrace[postNeuron] > 0.0) {
+                    eligibilityTraces[firedNeuron][k] -= aMinus * postsynapticTrace[postNeuron];
+                }
             }
         }
 
         // Update traces for neurons that just fired
         for (int firedNeuron : firedIndices) {
-            presynapticTrace[firedNeuron] += 1.0;
-            postsynapticTrace[firedNeuron] += 1.0;
+            presynapticTrace[firedNeuron] = 1.0;
+            postsynapticTrace[firedNeuron] = 1.0;
         }
     }
 
