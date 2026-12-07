@@ -97,7 +97,7 @@ public class SimulationEngine {
         }
     }
 
-    private void tick(double deltaTime) {
+    void tick(double deltaTime) {
         try {
             synchronized (worldLock) {
                 world.update(deltaTime);
@@ -216,7 +216,7 @@ public class SimulationEngine {
         return !thread.isAlive();
     }
 
-    private SimulationState getSimulationState() {
+    SimulationState getSimulationState() {
         var agent = world.getAgent();
         var objects = Arrays.stream(ObjectKind.values()).flatMap(kind -> world.getObjects(kind).stream()).toList();
         var hiddenFood = world.getHiddenFood();
@@ -235,8 +235,12 @@ public class SimulationEngine {
                 hiddenFood.stream().map(o -> new SimulationState.ObjectState(o.kind(), o.x(), o.y(), world.radius(o.kind()), false))
         ).toList();
 
+        var eatenCounts = world.getEatenCounts();
+        int totalEaten = eatenCounts.values().stream().mapToInt(Integer::intValue).sum();
+        var eatenStats = new SimulationState.EatenStats(totalEaten, eatenCounts);
+
         var geometry = world.getGeometry();
         return new SimulationState(world.getSimulationTimeMs(), geometry.width(), geometry.height(), agentState,
-                foodStates, objectStates, agent.getSnnDiagnostics());
+                foodStates, objectStates, eatenStats, agent.getSnnDiagnostics());
     }
 }
